@@ -76,6 +76,6 @@ export async function runProfileAction(opts: RunnerOptions): Promise<void> {
   }
 
   console.log(
-    `GitHub Profile Studio complete: ${result.written.length} written, ${result.skipped.length} unchanged.`,
+    `Octokraft complete: ${result.written.length} written, ${result.skipped.length} unchanged.`,
   )
 }

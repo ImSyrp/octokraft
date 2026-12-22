@@ -1,6 +1,7 @@
 # GitHub Profile Studio — Documento de Diseño
 
 - **Repositorio objetivo:** `ImSyrp/github-profile-studio`
+- **Nombre final publicado:** `ImSyrp/octokraft`
 - **Fecha:** 2026-12-21
 - **Estado:** Aprobado (v1 solo en inglés)
 - **Origen:** Evolución generalizada y reutilizable de `ImSyrp/Dylan`

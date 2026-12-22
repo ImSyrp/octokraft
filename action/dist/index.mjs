@@ -456,12 +456,12 @@ var DEFAULT_SAMPLE_METRICS = {
   },
   featuredRepos: [
     {
-      name: "github-profile-studio",
+      name: "octokraft",
       description: "All-in-one animated GitHub profile SVG studio with zero external API dependency.",
       language: "TypeScript",
       languageColor: "#3178C6",
       stars: 148,
-      url: "https://github.com/ImSyrp/github-profile-studio",
+      url: "https://github.com/ImSyrp/octokraft",
       tags: ["svg", "github-action", "studio"]
     },
     {
@@ -7489,13 +7489,13 @@ function parseProfileConfig(input) {
 // ../packages/core/src/templates/index.ts
 var DEFAULT_PROJECTS = [
   {
-    name: "github-profile-studio",
+    name: "octokraft",
     description: "All-in-one animated GitHub profile SVG studio with zero external API dependency.",
     language: "TypeScript",
     languageColor: "#3178C6",
     stars: 148,
     tags: ["svg", "github-action", "studio"],
-    url: "https://github.com/ImSyrp/github-profile-studio"
+    url: "https://github.com/ImSyrp/octokraft"
   },
   {
     name: "saken-uninstaller",
@@ -8209,7 +8209,7 @@ async function fetchGitHubMetrics(username, token, fetchImpl = fetch) {
   const warnings = [];
   const headers = {
     Accept: "application/vnd.github+json",
-    "User-Agent": "github-profile-studio-action"
+    "User-Agent": "octokraft-action"
   };
   if (token?.trim()) {
     headers.Authorization = `Bearer ${token.trim()}`;
@@ -8418,7 +8418,7 @@ async function runProfileAction(opts) {
     console.warn(`::warning::${warning}`);
   }
   console.log(
-    `GitHub Profile Studio complete: ${result.written.length} written, ${result.skipped.length} unchanged.`
+    `Octokraft complete: ${result.written.length} written, ${result.skipped.length} unchanged.`
   );
 }
 

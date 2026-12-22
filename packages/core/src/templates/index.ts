@@ -9,13 +9,13 @@ export interface StarterTemplate {
 
 const DEFAULT_PROJECTS = [
   {
-    name: 'github-profile-studio',
+    name: 'octokraft',
     description: 'All-in-one animated GitHub profile SVG studio with zero external API dependency.',
     language: 'TypeScript',
     languageColor: '#3178C6',
     stars: 148,
     tags: ['svg', 'github-action', 'studio'],
-    url: 'https://github.com/ImSyrp/github-profile-studio',
+    url: 'https://github.com/ImSyrp/octokraft',
   },
   {
     name: 'saken-uninstaller',

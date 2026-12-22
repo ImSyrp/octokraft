@@ -1,6 +1,8 @@
-# GitHub Profile Studio
+# Octokraft
 
 An all-in-one visual studio for building cohesive, animated **Dark + Light** GitHub profile READMEs in **pure SVG** — with **zero external API dependency** and **$0 hosting forever**.
+
+**[Open Live Studio →](https://imsyrp.github.io/octokraft/)**
 
 Design your entire profile directly in the browser, export a ready-to-upload ZIP pack (`README.md`, `assets/*.svg`, `profile.config.json`), and optionally attach the official GitHub Action so your stats, streaks, and featured projects refresh daily inside your own repository.
 
@@ -42,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ImSyrp/github-profile-studio@v1
+      - uses: ImSyrp/octokraft@v1
         with:
           config_path: profile.config.json
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -61,7 +63,7 @@ When a `featured-projects` block uses `source: "github-auto"`, the Action update
 packages/core/    # Pure SVG engine, Zod schema, 8 themes, 67 icons, templates & exporter
 apps/studio/      # Interactive React 19 + Vite + Tailwind v4 studio (GitHub Pages)
 action/           # Official GitHub Action (bundled to action/dist/index.mjs) + local CLI
-action.yml        # GitHub Action manifest for uses: ImSyrp/github-profile-studio@v1
+action.yml        # GitHub Action manifest for uses: ImSyrp/octokraft@v1
 ```
 
 ## Local Development

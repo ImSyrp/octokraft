@@ -1,5 +1,5 @@
-name: "GitHub Profile Studio"
-description: "Regenerate dark/light GitHub profile SVGs from profile.config.json with zero external APIs"
+name: "Octokraft"
+description: "Octokraft — Regenerate dark/light GitHub profile SVGs from profile.config.json with zero external APIs"
 branding:
   icon: "layout"
   color: "green"

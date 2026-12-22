@@ -88,10 +88,8 @@ export function TopBar({ onOpenExport }: TopBarProps) {
               <Terminal className="h-4 w-4" />
             </div>
             <div className="hidden leading-tight sm:block">
-              <div className="text-sm font-semibold tracking-tight text-zinc-100">
-                Profile Studio
-              </div>
-              <div className="text-[11px] text-zinc-500">Zero-API SVG Builder</div>
+              <div className="text-sm font-semibold tracking-tight text-zinc-100">Octokraft</div>
+              <div className="text-[11px] text-zinc-500">GitHub SVG Studio</div>
             </div>
           </div>
 

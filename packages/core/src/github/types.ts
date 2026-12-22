@@ -95,13 +95,13 @@ export const DEFAULT_SAMPLE_METRICS: GitHubMetricsSnapshot = {
   },
   featuredRepos: [
     {
-      name: 'github-profile-studio',
+      name: 'octokraft',
       description:
         'All-in-one animated GitHub profile SVG studio with zero external API dependency.',
       language: 'TypeScript',
       languageColor: '#3178C6',
       stars: 148,
-      url: 'https://github.com/ImSyrp/github-profile-studio',
+      url: 'https://github.com/ImSyrp/octokraft',
       tags: ['svg', 'github-action', 'studio'],
     },
     {

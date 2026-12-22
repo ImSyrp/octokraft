@@ -37,7 +37,7 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
 
   const handleDownloadZip = () => {
     const bytes = buildProfileZip(config, metrics)
-    downloadZipBytes(bytes, 'github-profile-studio-pack.zip')
+    downloadZipBytes(bytes, 'octokraft-pack.zip')
   }
 
   return (
@@ -133,7 +133,7 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
               >
                 <Download className="h-4 w-4" />
-                Download github-profile-studio-pack.zip
+                Download octokraft-pack.zip
               </button>
             </div>
           )}

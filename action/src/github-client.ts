@@ -101,7 +101,7 @@ export async function fetchGitHubMetrics(
   const warnings: string[] = []
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'github-profile-studio-action',
+    'User-Agent': 'octokraft-action',
   }
   if (token?.trim()) {
     headers.Authorization = `Bearer ${token.trim()}`

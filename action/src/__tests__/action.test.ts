@@ -152,7 +152,7 @@ describe('applyProfileUpdate', () => {
     expect(next).toContain('# My Custom Intro')
     expect(next).toContain('# Footer')
     expect(next).not.toContain('\nOLD\n')
-    expect(next).toContain('github-profile-studio')
+    expect(next).toContain('octokraft')
   })
 
   it('is byte-identical idempotent on repeated runs', () => {

@@ -57,8 +57,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 ${snakeStep}
-      - name: Refresh GitHub Profile Studio SVGs
-        uses: ImSyrp/github-profile-studio@v1
+      - name: Refresh Octokraft SVGs
+        uses: ImSyrp/octokraft@v1
         with:
           config_path: profile.config.json
           github_token: \${{ secrets.GITHUB_TOKEN }}

@@ -20,7 +20,7 @@ describe('export engine', () => {
     expect(bundle.readme).toContain('<!-- gps:block:projects-main:start -->')
     expect(bundle.readme).toContain('<!-- gps:block:projects-main:end -->')
     expect(bundle.readme).toContain('<a href="https://')
-    expect(bundle.workflow).toContain('uses: ImSyrp/github-profile-studio@v1')
+    expect(bundle.workflow).toContain('uses: ImSyrp/octokraft@v1')
   })
 
   it('includes Platane/snk only when an enabled streak-snake block has showSnake true', () => {

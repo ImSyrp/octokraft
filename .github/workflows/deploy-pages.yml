@@ -1,4 +1,4 @@
-name: Deploy Studio to GitHub Pages
+name: Deploy Octokraft to GitHub Pages
 
 on:
   push:
@@ -37,7 +37,7 @@ jobs:
 
       - name: Build Studio
         env:
-          VITE_BASE_PATH: /github-profile-studio/
+          VITE_BASE_PATH: /octokraft/
         run: pnpm --filter @gps/studio build
 
       - name: Upload artifact
