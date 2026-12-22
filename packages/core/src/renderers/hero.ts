@@ -100,8 +100,8 @@ function renderTerminalDev(block: HeroBlock, ctx: RenderContext, mode: ThemeMode
     </pattern>`
 
   const emblemMarkup = emblem
-    ? `<g transform="translate(708, 30)"${anim ? ` class="${idFloat}"` : ''}>${emblem.markup}</g>`
-    : `<g transform="translate(656, 36)"${anim ? ` class="${idFloat}"` : ''}>
+    ? `<g transform="translate(708, 30)"><g${anim ? ` class="${idFloat}"` : ''}>${emblem.markup}</g></g>`
+    : `<g transform="translate(656, 36)"><g${anim ? ` class="${idFloat}"` : ''}>
     <rect x="0" y="0" width="212" height="132" rx="12" fill="${t.surfaceAlt}" stroke="${t.border}" stroke-width="1"/>
     <text x="16" y="28" font-family="${fonts.mono}" font-size="11" fill="${t.syntax.comment}">// status.ts</text>
     <text x="16" y="54" font-family="${fonts.mono}" font-size="12" fill="${t.syntax.keyword}">const</text>
@@ -114,7 +114,7 @@ function renderTerminalDev(block: HeroBlock, ctx: RenderContext, mode: ThemeMode
     <text x="110" y="78" font-family="${fonts.mono}" font-size="12" fill="${t.accent}">&quot;${escapeXml(truncateText(block.location || 'earth', 11))}&quot;</text>
     <circle cx="24" cy="108" r="4" fill="${t.accent}"${anim ? ` class="${idPulse}"` : ''}/>
     <text x="36" y="112" font-family="${fonts.mono}" font-size="11" fill="${t.textMuted}">${escapeXml(truncateText(block.statusBadge || 'Online', 22))}</text>
-  </g>`
+  </g></g>`
 
   const statusPill = block.statusBadge
     ? `<g transform="translate(36, 22)">

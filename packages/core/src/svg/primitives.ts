@@ -1,10 +1,10 @@
 export type ThemeMode = 'dark' | 'light'
 
 export const FONT_MONO =
-  '"JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+  "'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 
 export const FONT_SANS =
-  '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif'
+  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 
 export function escapeXml(value: unknown): string {
   return String(value ?? '')

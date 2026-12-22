@@ -15,6 +15,9 @@ function assertSafeGitHubSvg(svg: string) {
   expect(svg).not.toMatch(/@import\b/i)
   expect(svg).not.toMatch(/@font-face\b/i)
   expect(svg).not.toMatch(/\son[a-z]+\s*=/i)
+  expect(svg).not.toMatch(/font-family=""/)
+  expect(svg).not.toMatch(/[a-z-]+=""[^"]/)
+  expect(svg).not.toMatch(/<g[^>]*transform="translate\([^)]+\)"[^>]*class="[^"]+"/)
   const stripped = svg.replaceAll('xmlns="http://www.w3.org/2000/svg"', '')
   expect(stripped).not.toMatch(/https?:\/\//i)
 }
