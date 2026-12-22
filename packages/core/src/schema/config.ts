@@ -1,0 +1,306 @@
+import { z } from 'zod'
+import { DIVIDER_ICON_IDS } from '../icons/dividers.js'
+import { SOCIAL_PLATFORM_IDS } from '../icons/social.js'
+import { THEME_PRESET_IDS } from '../themes/presets.js'
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/
+const SLUG_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+function isSafeRelativePath(value: string): boolean {
+  const trimmed = value.trim()
+  if (!trimmed) return false
+  if (trimmed.startsWith('/') || trimmed.startsWith('\\')) return false
+  if (/^[a-zA-Z]:/.test(trimmed)) return false
+  const segments = trimmed.split(/[\\/]+/)
+  return !segments.some((seg) => seg === '..' || seg === '')
+}
+
+const hexColorSchema = z.string().regex(HEX_COLOR_RE, 'Must be a valid #RRGGBB hex color')
+const slugIdSchema = z
+  .string()
+  .min(1)
+  .max(48)
+  .regex(SLUG_ID_RE, 'Must be lowercase kebab-case alphanumeric')
+
+const safeAssetsDirSchema = z
+  .string()
+  .refine(isSafeRelativePath, 'Must be a safe relative directory path without ..')
+
+const safeReadmePathSchema = z
+  .string()
+  .refine(
+    (v) => isSafeRelativePath(v) && v.toLowerCase().endsWith('.md'),
+    'Must be a safe relative .md file path',
+  )
+
+export const customEmblemSchema = z
+  .object({
+    name: z.string().min(1).max(40),
+    palette: z
+      .record(z.string().length(1), hexColorSchema)
+      .refine(
+        (p) => Object.keys(p).length <= 6 && !('.' in p),
+        'Palette supports up to 6 single-character keys (dot is reserved for transparent)',
+      ),
+    grid: z.array(z.string().length(16)).length(16),
+    effect: z.enum(['none', 'glow', 'twinkle', 'float']).default('none'),
+  })
+  .superRefine((emblem, ctx) => {
+    for (let r = 0; r < emblem.grid.length; r++) {
+      const row = emblem.grid[r] ?? ''
+      for (let c = 0; c < row.length; c++) {
+        const ch = row[c] ?? '.'
+        if (ch !== '.' && !(ch in emblem.palette)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['grid', r],
+            message: `Unknown pixel key "${ch}" at row ${r}, col ${c}`,
+          })
+          return
+        }
+      }
+    }
+  })
+
+export const themeConfigSchema = z.object({
+  preset: z.enum(THEME_PRESET_IDS),
+  accentOverride: hexColorSchema.optional(),
+  radius: z.enum(['sharp', 'rounded', 'pill']),
+  animations: z.boolean(),
+  fontStyle: z.enum(['mono', 'sans', 'mixed']),
+})
+
+const baseBlockSchema = z.object({
+  id: slugIdSchema,
+  enabled: z.boolean(),
+})
+
+export const heroBlockSchema = baseBlockSchema.extend({
+  type: z.literal('hero'),
+  variant: z.enum(['terminal-dev', 'aurora-wave', 'cyber-grid', 'minimal-swiss', 'bento-cover']),
+  greeting: z.string().max(60),
+  title: z.string().min(1).max(48),
+  subtitle: z.string().max(90),
+  taglines: z.array(z.string().max(80)).max(3),
+  rolePills: z.array(z.string().max(28)).max(4),
+  statusBadge: z.string().max(32),
+  location: z.string().max(40),
+  emblemId: z.string().max(60).optional(),
+})
+
+export const emblemBlockSchema = baseBlockSchema.extend({
+  type: z.literal('emblem'),
+  emblemId: z.string().min(1).max(60),
+  caption: z.string().max(80),
+  subcaption: z.string().max(100),
+})
+
+export const neofetchBlockSchema = baseBlockSchema.extend({
+  type: z.literal('neofetch'),
+  windowTitle: z.string().max(60),
+  emblemId: z.string().max(60).optional(),
+  prompt: z.string().max(60),
+  entries: z
+    .array(
+      z.object({
+        key: z.string().min(1).max(20),
+        value: z.string().max(72),
+      }),
+    )
+    .min(1)
+    .max(8),
+})
+
+export const codeCardBlockSchema = baseBlockSchema.extend({
+  type: z.literal('code-card'),
+  tabs: z.array(z.string().min(1).max(28)).min(1).max(3),
+  language: z.enum(['ts', 'python', 'go', 'rust', 'json']),
+  symbolName: z.string().min(1).max(32),
+  vibeLabel: z.string().max(48),
+  vibeValue: z.string().max(60),
+  entries: z
+    .array(
+      z.object({
+        key: z.string().min(1).max(24),
+        value: z.string().max(72),
+      }),
+    )
+    .min(1)
+    .max(8),
+})
+
+export const questLogBlockSchema = baseBlockSchema.extend({
+  type: z.literal('quest-log'),
+  heading: z.string().max(48),
+  seasonLabel: z.string().max(40),
+  fields: z.object({
+    class: z.string().max(52),
+    mainQuest: z.string().max(64),
+    sideQuest: z.string().max(64),
+    focus: z.string().max(64),
+  }),
+  skills: z
+    .array(
+      z.object({
+        label: z.string().min(1).max(28),
+        percent: z.number().min(0).max(100),
+      }),
+    )
+    .min(1)
+    .max(4),
+})
+
+export const featuredProjectItemSchema = z.object({
+  name: z.string().min(1).max(40),
+  description: z.string().max(140),
+  language: z.string().max(24),
+  languageColor: hexColorSchema.optional(),
+  stars: z.number().int().min(0).optional(),
+  status: z.string().max(24).optional(),
+  tags: z.array(z.string().max(18)).max(3),
+  url: z.string().max(240),
+})
+
+export const featuredProjectsBlockSchema = baseBlockSchema.extend({
+  type: z.literal('featured-projects'),
+  source: z.enum(['manual', 'github-auto']),
+  maxItems: z.number().int().min(2).max(4),
+  items: z.array(featuredProjectItemSchema).max(4),
+})
+
+export const nowTimelineBlockSchema = baseBlockSchema.extend({
+  type: z.literal('now-timeline'),
+  mode: z.enum(['now-quote', 'timeline']),
+  statusLabel: z.string().max(32),
+  nowText: z.string().max(120),
+  quote: z.string().max(140),
+  quoteAuthor: z.string().max(48),
+  milestones: z
+    .array(
+      z.object({
+        period: z.string().max(20),
+        role: z.string().max(44),
+        org: z.string().max(40),
+        summary: z.string().max(90),
+      }),
+    )
+    .max(5),
+})
+
+export const dividerBlockSchema = baseBlockSchema.extend({
+  type: z.literal('divider'),
+  variant: z.enum(['pill-icon', 'minimal-wave', 'terminal-path', 'animated-gradient']),
+  label: z.string().max(40),
+  icon: z.enum(DIVIDER_ICON_IDS),
+})
+
+export const techStackBlockSchema = baseBlockSchema.extend({
+  type: z.literal('tech-stack'),
+  style: z.enum(['glow-card', 'minimal-pill', 'compact-tile']),
+  layout: z.enum(['board', 'individual']),
+  groups: z
+    .array(
+      z.object({
+        title: z.string().min(1).max(44),
+        icons: z.array(z.string().min(1).max(32)).max(20),
+      }),
+    )
+    .min(1)
+    .max(6),
+})
+
+export const githubStatsBlockSchema = baseBlockSchema.extend({
+  type: z.literal('github-stats'),
+  heading: z.string().max(48),
+  showLanguages: z.boolean(),
+})
+
+export const streakSnakeBlockSchema = baseBlockSchema.extend({
+  type: z.literal('streak-snake'),
+  heading: z.string().max(48),
+  showSnake: z.boolean(),
+})
+
+export const socialDockBlockSchema = baseBlockSchema.extend({
+  type: z.literal('social-dock'),
+  style: z.enum(['pill', 'icon-box', 'terminal-tag']),
+  links: z
+    .array(
+      z.object({
+        platform: z.enum(SOCIAL_PLATFORM_IDS),
+        label: z.string().min(1).max(28),
+        url: z.string().min(1).max(240),
+      }),
+    )
+    .max(12),
+  footerNote: z.string().max(140),
+})
+
+export const profileBlockSchema = z.discriminatedUnion('type', [
+  heroBlockSchema,
+  emblemBlockSchema,
+  neofetchBlockSchema,
+  codeCardBlockSchema,
+  questLogBlockSchema,
+  featuredProjectsBlockSchema,
+  nowTimelineBlockSchema,
+  dividerBlockSchema,
+  techStackBlockSchema,
+  githubStatsBlockSchema,
+  streakSnakeBlockSchema,
+  socialDockBlockSchema,
+])
+
+export const profileMetaSchema = z.object({
+  username: z.string().max(39),
+  displayName: z.string().max(60),
+  assetsDir: safeAssetsDirSchema.default('assets'),
+  readmePath: safeReadmePathSchema.default('README.md'),
+})
+
+export const profileConfigSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    meta: profileMetaSchema,
+    theme: themeConfigSchema,
+    customEmblems: z.record(slugIdSchema, customEmblemSchema).default({}),
+    blocks: z.array(profileBlockSchema),
+  })
+  .superRefine((config, ctx) => {
+    const seen = new Set<string>()
+    for (let i = 0; i < config.blocks.length; i++) {
+      const id = config.blocks[i]?.id
+      if (!id) continue
+      if (seen.has(id)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['blocks', i, 'id'],
+          message: `Duplicate block id "${id}"`,
+        })
+      }
+      seen.add(id)
+    }
+  })
+
+export type CustomEmblem = z.infer<typeof customEmblemSchema>
+export type ThemeConfig = z.infer<typeof themeConfigSchema>
+export type HeroBlock = z.infer<typeof heroBlockSchema>
+export type EmblemBlock = z.infer<typeof emblemBlockSchema>
+export type NeofetchBlock = z.infer<typeof neofetchBlockSchema>
+export type CodeCardBlock = z.infer<typeof codeCardBlockSchema>
+export type QuestLogBlock = z.infer<typeof questLogBlockSchema>
+export type FeaturedProjectItem = z.infer<typeof featuredProjectItemSchema>
+export type FeaturedProjectsBlock = z.infer<typeof featuredProjectsBlockSchema>
+export type NowTimelineBlock = z.infer<typeof nowTimelineBlockSchema>
+export type DividerBlock = z.infer<typeof dividerBlockSchema>
+export type TechStackBlock = z.infer<typeof techStackBlockSchema>
+export type GitHubStatsBlock = z.infer<typeof githubStatsBlockSchema>
+export type StreakSnakeBlock = z.infer<typeof streakSnakeBlockSchema>
+export type SocialDockBlock = z.infer<typeof socialDockBlockSchema>
+export type ProfileBlock = z.infer<typeof profileBlockSchema>
+export type ProfileMeta = z.infer<typeof profileMetaSchema>
+export type ProfileConfig = z.infer<typeof profileConfigSchema>
+
+export function parseProfileConfig(input: unknown): ProfileConfig {
+  return profileConfigSchema.parse(input)
+}

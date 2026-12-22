@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest'
+import { parseProfileConfig } from '../config.js'
+
+const VALID_CONFIG = {
+  schemaVersion: 1 as const,
+  meta: {
+    username: 'ImSyrp',
+    displayName: 'Dylan',
+    assetsDir: 'assets',
+    readmePath: 'README.md',
+  },
+  theme: {
+    preset: 'emerald-terminal' as const,
+    radius: 'rounded' as const,
+    animations: true,
+    fontStyle: 'mono' as const,
+  },
+  customEmblems: {},
+  blocks: [
+    {
+      id: 'hero-main',
+      type: 'hero' as const,
+      enabled: true,
+      variant: 'terminal-dev' as const,
+      greeting: 'Hello world!',
+      title: 'I am Dylan',
+      subtitle: 'Systems & Backend Engineer',
+      taglines: ['Clean Architecture', 'Open-Source Tooling'],
+      rolePills: ['Backend', 'Systems'],
+      statusBadge: 'Building',
+      location: 'Nicaragua',
+      emblemId: 'globe',
+    },
+  ],
+}
+
+describe('profileConfigSchema', () => {
+  it('parses a valid config cleanly', () => {
+    const parsed = parseProfileConfig(VALID_CONFIG)
+    expect(parsed.meta.username).toBe('ImSyrp')
+    expect(parsed.blocks).toHaveLength(1)
+  })
+
+  it('rejects path traversal in assetsDir and readmePath', () => {
+    expect(() =>
+      parseProfileConfig({
+        ...VALID_CONFIG,
+        meta: { ...VALID_CONFIG.meta, assetsDir: '../evil' },
+      }),
+    ).toThrow()
+
+    expect(() =>
+      parseProfileConfig({
+        ...VALID_CONFIG,
+        meta: { ...VALID_CONFIG.meta, assetsDir: '/etc/passwd' },
+      }),
+    ).toThrow()
+
+    expect(() =>
+      parseProfileConfig({
+        ...VALID_CONFIG,
+        meta: { ...VALID_CONFIG.meta, readmePath: '../README.md' },
+      }),
+    ).toThrow()
+  })
+
+  it('rejects duplicate or invalid block ids', () => {
+    expect(() =>
+      parseProfileConfig({
+        ...VALID_CONFIG,
+        blocks: [VALID_CONFIG.blocks[0], { ...VALID_CONFIG.blocks[0] }],
+      }),
+    ).toThrow(/Duplicate block id/i)
+
+    expect(() =>
+      parseProfileConfig({
+        ...VALID_CONFIG,
+        blocks: [{ ...VALID_CONFIG.blocks[0], id: 'Bad ID!' }],
+      }),
+    ).toThrow()
+  })
+
+  it('validates custom 16x16 pixel emblem palette and grid keys', () => {
+    const validGrid = Array.from({ length: 16 }, (_, r) =>
+      r === 0 ? 'a' + '.'.repeat(15) : '.'.repeat(16),
+    )
+    const parsed = parseProfileConfig({
+      ...VALID_CONFIG,
+      customEmblems: {
+        'pixel-heart': {
+          name: 'Heart',
+          palette: { a: '#4ade80' },
+          grid: validGrid,
+          effect: 'float',
+        },
+      },
+    })
+    expect(parsed.customEmblems['pixel-heart']?.grid).toHaveLength(16)
+
+    expect(() =>
+      parseProfileConfig({
+        ...VALID_CONFIG,
+        customEmblems: {
+          bad: {
+            name: 'Bad',
+            palette: { a: '#4ade80' },
+            grid: Array.from({ length: 16 }, () => 'z'.repeat(16)),
+            effect: 'none',
+          },
+        },
+      }),
+    ).toThrow()
+
+    expect(() =>
+      parseProfileConfig({
+        ...VALID_CONFIG,
+        customEmblems: {
+          badColor: {
+            name: 'Bad Color',
+            palette: { a: 'not-hex' },
+            grid: validGrid,
+            effect: 'none',
+          },
+        },
+      }),
+    ).toThrow()
+  })
+
+  it('validates accentOverride hex color', () => {
+    expect(() =>
+      parseProfileConfig({
+        ...VALID_CONFIG,
+        theme: { ...VALID_CONFIG.theme, accentOverride: 'red' },
+      }),
+    ).toThrow()
+  })
+})
