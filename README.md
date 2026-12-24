@@ -11,18 +11,20 @@ Design your entire profile directly in the browser, export a ready-to-upload ZIP
 - **Zero server required:** Every SVG is rendered client-side in your browser or inside your own GitHub Actions runner using your built-in `GITHUB_TOKEN`.
 - **Automatic Dark & Light mode:** Every asset ships as a matched `<picture>` pair designed explicitly for GitHub Dark (`#0d1117`) and GitHub Light (`#ffffff`).
 - **GitHub-safe pure SVG:** CSS `@keyframes` only — no `<script>`, no `<foreignObject>`, no external fonts or CDNs, unique `<defs>` IDs, XML-escaped text, URL sanitization, and `prefers-reduced-motion` support.
-- **8 Dual-Mode Themes + Custom Accent:** `Emerald Terminal`, `Volcano Obsidian`, `Tokyo Night`, `Catppuccin`, `Dracula`, `Nord`, `Minimal Ink`, and `Sunset Synth`.
-- **5 One-Click Starter Templates:** _Systems & Backend Engineer_, _Full-Stack Product Builder_, _Creative Frontend Engineer_, _Cyber & Indie Hacker_, and _Minimal Editorial_.
+- **9 Dual-Mode Themes + Custom Accent:** `Emerald Terminal`, `Volcano Obsidian`, `Tokyo Night`, `Catppuccin`, `Dracula`, `Nord`, `Minimal Ink`, `Sunset Synth`, and `City Pop`.
+- **6 One-Click Starter Templates:** _Systems & Backend Engineer_, _Full-Stack Product Builder_, _Creative Frontend Engineer_, _Cyber & Indie Hacker_, _Minimal Editorial_, and _DevOps & Cloud Engineer_.
 
-## 7 Widget Families
+## Widget Families
 
-1. **5 Animated Hero Banners:** Terminal Dev, Aurora Wave, Cyber Grid, Minimal Swiss, and Bento Cover.
-2. **6 Animated Emblems + 16×16 Pixel Studio:** Built-in `volcano`, `pc-rgb`, `rocket`, `coffee`, `terminal-cat`, and `globe`, plus an interactive browser pixel editor with mirror mode and CSS effects.
-3. **Identity & Storytelling Cards:** Neofetch Terminal, VS Code IDE Code Card (`ts`, `python`, `go`, `rust`, `json`), RPG Developer Quest Log, 2-column clickable Featured Projects (`manual` or `github-auto`), and Now / Quote or Experience Timeline.
-4. **4 Section Dividers:** Pill + Icon (10 built-in icons), Minimal Wave, Terminal Path, and Animated Gradient.
-5. **Tech Arsenal (67 Vector Icons):** Built-in 24×24 SVG glyphs across 4 categories with 3 styles (`glow-card`, `minimal-pill`, `compact-tile`) and 2 export layouts (`board` or `individual` SVGs).
-6. **GitHub Analytics & Contribution Streak:** 4 KPI cards + Top 6 Languages bar, plus Streak card with optional embedded `Platane/snk` live snake.
-7. **Clickable Social Dock:** 12 platform icons (`pill`, `icon-box`, `terminal-tag`) with sanitized links and optional closing note.
+1. **7 Customizable Hero Banners:** `Spotlight Glass`, `Terminal Dev`, `Vim Split`, `Aurora Wave`, `Cyber Grid`, `Bento Cover`, and `Minimal Swiss` — with backdrop patterns (`dots`, `grid`, `diagonal`, `none`), border & glow toggles, per-banner primary/secondary color overrides (auto-darkened for Light mode), multi-tagline rotation, left/right visual placement, and 1-click SVG copy/pair download.
+2. **Pure-SVG Typing Tagline Banner:** Rotating multi-line typewriter effect using pure CSS `@keyframes` and blinking cursor (`typing-banner`).
+3. **6 Animated Emblems + 16×16 Pixel Studio & 32×32 Dither Portrait:** Built-in `volcano`, `pc-rgb`, `rocket`, `coffee`, `terminal-cat`, and `globe`, an interactive 16×16 pixel editor, and a **100% local Photo-to-Dither Studio** (`Atkinson`, `Bayer`, `Posterize`) that never uploads photos off your browser.
+4. **Single & Dual Skill Radar Charts:** Polygonal 5–8 axis skill & language radar charts (`skill-radar`) in pure SVG.
+5. **Identity & Storytelling Cards:** Neofetch Terminal, VS Code IDE Code Card (`ts`, `python`, `go`, `rust`, `json`), RPG Developer Quest Log, 2-column clickable Featured Projects (`manual` or `github-auto`), and Now / Quote or Experience Timeline.
+6. **5 Section Dividers:** Pill + Icon (10 built-in icons), Minimal Wave, Terminal Path, Animated Gradient, and CLI Command.
+7. **Tech Arsenal (82 Vector Icons):** Built-in 24×24 SVG glyphs across 4 categories (including Terraform, Ansible, Azure, Prometheus, Grafana, Datadog, Sentry, GitLab, Bitbucket, GitHub Actions, Bash, FastAPI, DynamoDB, SonarQube, and Trivy) with 4 styles (`glow-card`, `minimal-pill`, `compact-tile`, `yaml-tree`) and 2 export layouts (`board` or `individual` SVGs).
+8. **GitHub Analytics & Contribution Streak:** 4 KPI cards + Top 6 Languages bar, plus Streak card with optional embedded `Platane/snk` live snake.
+9. **Clickable Social Dock:** 12 platform icons (`pill`, `icon-box`, `terminal-tag`) with sanitized links and optional closing note.
 
 ## Quick Start (GitHub Action)
 
@@ -60,10 +62,10 @@ When a `featured-projects` block uses `source: "github-auto"`, the Action update
 ## Monorepo Structure
 
 ```text
-packages/core/    # Pure SVG engine, Zod schema, 8 themes, 67 icons, templates & exporter
+packages/core/    # Pure SVG engine, Zod schema, 9 themes, 82 icons, templates & exporter
 apps/studio/      # Interactive React 19 + Vite + Tailwind v4 studio (GitHub Pages)
-action/           # Official GitHub Action (bundled to action/dist/index.mjs) + local CLI
-action.yml        # GitHub Action manifest for uses: ImSyrp/octokraft@v1
+action/           # Official GitHub Action (Node 24, action/dist/index.mjs) + local CLI
+action.yml        # GitHub Action manifest for uses: ImSyrp/octokraft@v1 (node24)
 ```
 
 ## Local Development
