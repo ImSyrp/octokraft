@@ -49,6 +49,51 @@ describe('studioStore', () => {
     expect(useStudioStore.getState().config.blocks).toHaveLength(initialCount + 1)
   })
 
+  it('copies blocks across template switches and supports pasting with unique ids', () => {
+    const store = useStudioStore.getState()
+    store.loadTemplate('devops-cloud')
+    const devopsRadar = useStudioStore
+      .getState()
+      .config.blocks.find((b) => b.type === 'skill-radar')
+    expect(devopsRadar).toBeDefined()
+    if (!devopsRadar) return
+
+    useStudioStore.getState().copyBlock(devopsRadar.id)
+    useStudioStore.getState().loadTemplate('systems-backend')
+    const beforeCount = useStudioStore.getState().config.blocks.length
+    expect(useStudioStore.getState().copiedBlock?.id).toBe(devopsRadar.id)
+
+    useStudioStore.getState().pasteBlock()
+    const afterBlocks = useStudioStore.getState().config.blocks
+    expect(afterBlocks).toHaveLength(beforeCount + 1)
+    expect(afterBlocks[afterBlocks.length - 1]?.type).toBe('skill-radar')
+
+    useStudioStore.getState().undo()
+    expect(useStudioStore.getState().config.blocks).toHaveLength(beforeCount)
+  })
+
+  it('inserts preset blocks from another template and swaps existing hero in-place', () => {
+    const devopsHero = STARTER_TEMPLATES.find((t) => t.id === 'devops-cloud')?.config.blocks[0]
+    expect(devopsHero?.type).toBe('hero')
+    if (devopsHero?.type !== 'hero') return
+
+    const initialLen = useStudioStore.getState().config.blocks.length
+    const originalHeroId = useStudioStore.getState().config.blocks[0]?.id
+
+    useStudioStore.getState().insertPresetBlock(devopsHero, { replaceHero: true })
+    const afterSwap = useStudioStore.getState().config.blocks
+    expect(afterSwap).toHaveLength(initialLen)
+    expect(afterSwap[0]?.id).toBe(originalHeroId)
+    expect(afterSwap[0]?.type === 'hero' && afterSwap[0].variant).toBe('vim-split')
+
+    useStudioStore.getState().undo()
+    const reverted = useStudioStore.getState().config.blocks[0]
+    expect(reverted?.type === 'hero' && reverted.variant).not.toBe('vim-split')
+
+    useStudioStore.getState().insertPresetBlock(devopsHero)
+    expect(useStudioStore.getState().config.blocks).toHaveLength(initialLen + 1)
+  })
+
   it('upserts and deletes custom 16x16 emblems', () => {
     const grid = Array.from({ length: 16 }, () => '.'.repeat(16))
     useStudioStore.getState().upsertCustomEmblem('spark', {

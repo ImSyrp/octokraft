@@ -2,17 +2,22 @@ import {
   DIVIDER_ICON_IDS,
   type ProfileBlock,
   type RadarChartConfig,
+  renderBlockAssets,
+  resolveTheme,
   SOCIAL_PLATFORM_IDS,
 } from '@gps/core'
-import { Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { Eye, Plus, Shuffle, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { svgToDataUri } from '../lib/zipExport.js'
 import { useStudioStore } from '../store/studioStore.js'
 import { BannerInspector } from './BannerInspector.js'
+import { CustomSelect } from './CustomSelect.js'
 import { EmblemField } from './EmblemField.js'
 import { TechIconPicker } from './TechIconPicker.js'
 
-const inputCls =
-  'h-8 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 text-xs text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-emerald-500/60'
+const inputBaseCls =
+  'h-8 min-w-0 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 text-xs text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-emerald-500/60'
+const inputCls = `${inputBaseCls} w-full`
 const textareaCls =
   'w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-emerald-500/60'
 const labelCls = 'mb-1 block text-[11px] font-medium text-zinc-400'
@@ -76,7 +81,7 @@ function RadarChartEditor({
                     ),
                   })
                 }
-                className={`${inputCls} h-7`}
+                className={`${inputBaseCls} h-7 flex-1`}
               />
               <span className="w-9 shrink-0 text-right font-mono text-[11px] tabular-nums text-emerald-400">
                 {axis.value}%
@@ -120,12 +125,34 @@ export function InspectorPanel() {
   const config = useStudioStore((s) => s.config)
   const selectedBlockId = useStudioStore((s) => s.selectedBlockId)
   const updateBlock = useStudioStore((s) => s.updateBlock)
+  const shuffleBlock = useStudioStore((s) => s.shuffleBlock)
   const metrics = useStudioStore((s) => s.metrics)
   const setMetrics = useStudioStore((s) => s.setMetrics)
+  const previewMode = useStudioStore((s) => s.previewMode)
   const [activeTechGroup, setActiveTechGroup] = useState(0)
+  const [pinPreview, setPinPreview] = useState(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   const block = config.blocks.find((b) => b.id === selectedBlockId)
   const setBlock = (next: ProfileBlock) => updateBlock(next.id, () => next)
+
+  useEffect(() => {
+    if (selectedBlockId && scrollRef.current) {
+      scrollRef.current.scrollTop = 0
+    }
+  }, [selectedBlockId])
+
+  const pinnedAsset = useMemo(() => {
+    if (!pinPreview || !block) return null
+    const resolvedTheme = resolveTheme(config.theme)
+    const [first] = renderBlockAssets(block, {
+      theme: resolvedTheme,
+      metrics,
+      customEmblems: config.customEmblems,
+      assetsDir: config.meta.assetsDir,
+    })
+    return first ?? null
+  }, [pinPreview, block, config.theme, config.customEmblems, config.meta.assetsDir, metrics])
 
   if (!block) {
     return (
@@ -305,7 +332,13 @@ export function InspectorPanel() {
           <div className="space-y-3">
             <EmblemField
               value={b.emblemId}
+              style={b.emblemStyle}
+              variant={b.emblemVariant}
+              palette={b.emblemPalette}
               onChange={(emblemId) => setBlock({ ...b, emblemId: emblemId || 'volcano' })}
+              onStyleChange={(emblemStyle) => setBlock({ ...b, emblemStyle })}
+              onVariantChange={(emblemVariant) => setBlock({ ...b, emblemVariant })}
+              onPaletteChange={(emblemPalette) => setBlock({ ...b, emblemPalette })}
             />
             <Field label="Caption">
               <input
@@ -341,7 +374,16 @@ export function InspectorPanel() {
                 className={`${inputCls} font-mono`}
               />
             </Field>
-            <EmblemField value={b.emblemId} onChange={(emblemId) => setBlock({ ...b, emblemId })} />
+            <EmblemField
+              value={b.emblemId}
+              style={b.emblemStyle}
+              variant={b.emblemVariant}
+              palette={b.emblemPalette}
+              onChange={(emblemId) => setBlock({ ...b, emblemId })}
+              onStyleChange={(emblemStyle) => setBlock({ ...b, emblemStyle })}
+              onVariantChange={(emblemVariant) => setBlock({ ...b, emblemVariant })}
+              onPaletteChange={(emblemPalette) => setBlock({ ...b, emblemPalette })}
+            />
             <div className="space-y-2 border-t border-zinc-800 pt-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-medium text-zinc-400">Spec Rows</span>
@@ -369,7 +411,7 @@ export function InspectorPanel() {
                         ),
                       })
                     }
-                    className={`${inputCls} w-24 shrink-0 font-mono`}
+                    className={`${inputBaseCls} w-20 shrink-0 font-mono`}
                   />
                   <input
                     value={entry.value}
@@ -381,7 +423,7 @@ export function InspectorPanel() {
                         ),
                       })
                     }
-                    className={inputCls}
+                    className={`${inputBaseCls} flex-1`}
                   />
                   {b.entries.length > 1 && (
                     <button
@@ -390,7 +432,7 @@ export function InspectorPanel() {
                         setBlock({ ...b, entries: b.entries.filter((_, i) => i !== idx) })
                       }
                       aria-label="Remove row"
-                      className="rounded px-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-red-300"
+                      className="shrink-0 rounded px-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-red-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -406,19 +448,18 @@ export function InspectorPanel() {
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               <Field label="Language">
-                <select
+                <CustomSelect
                   value={b.language}
-                  onChange={(e) =>
-                    setBlock({ ...b, language: e.target.value as typeof b.language })
-                  }
-                  className={inputCls}
-                >
-                  <option value="ts">TypeScript</option>
-                  <option value="python">Python</option>
-                  <option value="go">Go</option>
-                  <option value="rust">Rust</option>
-                  <option value="json">JSON</option>
-                </select>
+                  options={[
+                    { value: 'ts', label: 'TypeScript', badge: 'ts' },
+                    { value: 'python', label: 'Python', badge: 'py' },
+                    { value: 'go', label: 'Go', badge: 'go' },
+                    { value: 'rust', label: 'Rust', badge: 'rs' },
+                    { value: 'json', label: 'JSON', badge: 'json' },
+                  ]}
+                  onChange={(val) => setBlock({ ...b, language: val as typeof b.language })}
+                  ariaLabel="Code card language"
+                />
               </Field>
               <Field label="Symbol Name">
                 <input
@@ -487,7 +528,7 @@ export function InspectorPanel() {
                         ),
                       })
                     }
-                    className={`${inputCls} w-24 shrink-0 font-mono`}
+                    className={`${inputBaseCls} w-20 shrink-0 font-mono`}
                   />
                   <input
                     value={entry.value}
@@ -499,7 +540,7 @@ export function InspectorPanel() {
                         ),
                       })
                     }
-                    className={inputCls}
+                    className={`${inputBaseCls} flex-1`}
                   />
                   {b.entries.length > 1 && (
                     <button
@@ -508,7 +549,7 @@ export function InspectorPanel() {
                         setBlock({ ...b, entries: b.entries.filter((_, i) => i !== idx) })
                       }
                       aria-label="Remove property"
-                      className="rounded px-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-red-300"
+                      className="shrink-0 rounded px-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-red-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -817,7 +858,7 @@ export function InspectorPanel() {
                             ),
                           })
                         }
-                        className={`${inputCls} w-24 shrink-0 font-mono`}
+                        className={`${inputBaseCls} w-20 shrink-0 font-mono`}
                       />
                       <input
                         value={m.org}
@@ -830,7 +871,7 @@ export function InspectorPanel() {
                             ),
                           })
                         }
-                        className={inputCls}
+                        className={`${inputBaseCls} flex-1`}
                       />
                     </div>
                     <input
@@ -888,6 +929,258 @@ export function InspectorPanel() {
           </div>
         )
 
+      case 'achievements':
+        return (
+          <div className="space-y-3">
+            <Field label="Heading">
+              <input
+                value={b.heading}
+                onChange={(e) => setBlock({ ...b, heading: e.target.value })}
+                className={inputCls}
+              />
+            </Field>
+            <Field label="Layout Style">
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-zinc-900 p-1">
+                {(
+                  [
+                    ['trophy-grid', 'Trophy Grid'],
+                    ['medal-row', 'Medal Row'],
+                  ] as const
+                ).map(([st, lbl]) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setBlock({ ...b, style: st })}
+                    className={`rounded py-1 text-[11px] font-medium ${
+                      b.style === st ? 'bg-zinc-700 text-zinc-100' : 'text-zinc-400'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            </Field>
+            <div className="space-y-2 border-t border-zinc-800 pt-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-medium text-zinc-400">
+                  Achievements ({b.items.length}/6)
+                </span>
+                {b.items.length < 6 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBlock({
+                        ...b,
+                        items: [
+                          ...b.items,
+                          {
+                            title: 'New Badge',
+                            subtitle: 'Milestone description',
+                            tier: 'gold',
+                            icon: 'star',
+                            progress: 100,
+                          },
+                        ],
+                      })
+                    }
+                    className="flex items-center gap-1 text-[10.5px] text-emerald-400"
+                  >
+                    <Plus className="h-3 w-3" /> Add
+                  </button>
+                )}
+              </div>
+              {b.items.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="space-y-1.5 rounded-lg border border-zinc-800 bg-zinc-900/50 p-2"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <input
+                      value={item.title}
+                      onChange={(e) =>
+                        setBlock({
+                          ...b,
+                          items: b.items.map((row, i) =>
+                            i === idx ? { ...row, title: e.target.value } : row,
+                          ),
+                        })
+                      }
+                      className={`${inputBaseCls} flex-1`}
+                    />
+                    {b.items.length > 2 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBlock({ ...b, items: b.items.filter((_, i) => i !== idx) })
+                        }
+                        aria-label="Remove achievement"
+                        className="shrink-0 rounded p-1 text-zinc-500 hover:text-red-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    value={item.subtitle}
+                    onChange={(e) =>
+                      setBlock({
+                        ...b,
+                        items: b.items.map((row, i) =>
+                          i === idx ? { ...row, subtitle: e.target.value } : row,
+                        ),
+                      })
+                    }
+                    className={inputCls}
+                  />
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <CustomSelect
+                      value={item.tier}
+                      size="sm"
+                      options={[
+                        { value: 'platinum', label: 'Platinum' },
+                        { value: 'gold', label: 'Gold' },
+                        { value: 'silver', label: 'Silver' },
+                        { value: 'bronze', label: 'Bronze' },
+                      ]}
+                      onChange={(val) =>
+                        setBlock({
+                          ...b,
+                          items: b.items.map((row, i) =>
+                            i === idx ? { ...row, tier: val as typeof row.tier } : row,
+                          ),
+                        })
+                      }
+                      ariaLabel="Achievement tier"
+                    />
+                    <CustomSelect
+                      value={item.icon}
+                      size="sm"
+                      options={[
+                        { value: 'trophy', label: 'Trophy' },
+                        { value: 'crown', label: 'Crown' },
+                        { value: 'shield', label: 'Shield' },
+                        { value: 'flame', label: 'Flame' },
+                        { value: 'star', label: 'Star' },
+                        { value: 'code', label: 'Code' },
+                      ]}
+                      onChange={(val) =>
+                        setBlock({
+                          ...b,
+                          items: b.items.map((row, i) =>
+                            i === idx ? { ...row, icon: val as typeof row.icon } : row,
+                          ),
+                        })
+                      }
+                      ariaLabel="Achievement icon"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={item.progress}
+                      onChange={(e) =>
+                        setBlock({
+                          ...b,
+                          items: b.items.map((row, i) =>
+                            i === idx ? { ...row, progress: Number(e.target.value) } : row,
+                          ),
+                        })
+                      }
+                      className="flex-1 accent-emerald-500"
+                    />
+                    <span className="w-8 text-right font-mono text-[10px] tabular-nums text-emerald-400">
+                      {item.progress}%
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+
+      case 'music-player':
+        return (
+          <div className="space-y-3">
+            <Field label="Deck Style">
+              <div className="grid grid-cols-3 gap-1 rounded-lg bg-zinc-900 p-1">
+                {(
+                  [
+                    ['cassette', 'Cassette'],
+                    ['vinyl', 'Vinyl'],
+                    ['winamp', 'Winamp'],
+                  ] as const
+                ).map(([st, lbl]) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setBlock({ ...b, deckStyle: st })}
+                    className={`rounded py-1 text-[10.5px] font-medium ${
+                      b.deckStyle === st ? 'bg-zinc-700 text-emerald-300' : 'text-zinc-400'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            </Field>
+            <Field label="Track Title">
+              <input
+                value={b.trackTitle}
+                onChange={(e) => setBlock({ ...b, trackTitle: e.target.value })}
+                className={inputCls}
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Artist">
+                <input
+                  value={b.artist}
+                  onChange={(e) => setBlock({ ...b, artist: e.target.value })}
+                  className={inputCls}
+                />
+              </Field>
+              <Field label="Album">
+                <input
+                  value={b.album}
+                  onChange={(e) => setBlock({ ...b, album: e.target.value })}
+                  className={inputCls}
+                />
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="BPM / Signal">
+                <input
+                  value={b.bpmLabel}
+                  onChange={(e) => setBlock({ ...b, bpmLabel: e.target.value })}
+                  className={`${inputCls} font-mono`}
+                />
+              </Field>
+              <Field label="Duration">
+                <input
+                  value={b.duration}
+                  onChange={(e) => setBlock({ ...b, duration: e.target.value })}
+                  className={`${inputCls} font-mono`}
+                />
+              </Field>
+            </div>
+            <label className="block">
+              <div className="mb-1 flex justify-between text-[11px] text-zinc-400">
+                <span>Playback Position</span>
+                <span className="font-mono tabular-nums text-emerald-400">{b.elapsedPercent}%</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={b.elapsedPercent}
+                onChange={(e) => setBlock({ ...b, elapsedPercent: Number(e.target.value) })}
+                className="w-full accent-emerald-500"
+              />
+            </label>
+          </div>
+        )
+
       case 'divider':
         return (
           <div className="space-y-3">
@@ -926,17 +1219,12 @@ export function InspectorPanel() {
             </Field>
             {b.variant === 'pill-icon' && (
               <Field label="Icon">
-                <select
+                <CustomSelect
                   value={b.icon}
-                  onChange={(e) => setBlock({ ...b, icon: e.target.value as typeof b.icon })}
-                  className={inputCls}
-                >
-                  {DIVIDER_ICON_IDS.map((icon) => (
-                    <option key={icon} value={icon}>
-                      {icon}
-                    </option>
-                  ))}
-                </select>
+                  options={DIVIDER_ICON_IDS.map((icon) => ({ value: icon, label: icon }))}
+                  onChange={(val) => setBlock({ ...b, icon: val as typeof b.icon })}
+                  ariaLabel="Divider icon"
+                />
               </Field>
             )}
           </div>
@@ -1230,26 +1518,20 @@ export function InspectorPanel() {
                   className="space-y-1.5 rounded-lg border border-zinc-800 bg-zinc-900/50 p-2"
                 >
                   <div className="flex gap-1.5">
-                    <select
+                    <CustomSelect
                       value={link.platform}
-                      onChange={(e) =>
+                      options={SOCIAL_PLATFORM_IDS.map((p) => ({ value: p, label: p }))}
+                      onChange={(val) =>
                         setBlock({
                           ...b,
                           links: b.links.map((row, i) =>
-                            i === idx
-                              ? { ...row, platform: e.target.value as typeof row.platform }
-                              : row,
+                            i === idx ? { ...row, platform: val as typeof row.platform } : row,
                           ),
                         })
                       }
-                      className={`${inputCls} w-28 shrink-0`}
-                    >
-                      {SOCIAL_PLATFORM_IDS.map((p) => (
-                        <option key={p} value={p}>
-                          {p}
-                        </option>
-                      ))}
-                    </select>
+                      ariaLabel="Social platform"
+                      className="w-24 shrink-0"
+                    />
                     <input
                       value={link.label}
                       onChange={(e) =>
@@ -1260,13 +1542,13 @@ export function InspectorPanel() {
                           ),
                         })
                       }
-                      className={inputCls}
+                      className={`${inputBaseCls} flex-1`}
                     />
                     <button
                       type="button"
                       onClick={() => setBlock({ ...b, links: b.links.filter((_, i) => i !== idx) })}
                       aria-label="Remove link"
-                      className="rounded px-1.5 text-zinc-500 hover:text-red-300"
+                      className="shrink-0 rounded px-1.5 text-zinc-500 hover:text-red-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -1293,12 +1575,59 @@ export function InspectorPanel() {
   }
 
   return (
-    <aside className="flex h-full flex-col border-l border-zinc-800 bg-zinc-950">
-      <div className="shrink-0 border-b border-zinc-800 px-3.5 py-2.5">
-        <div className="text-xs font-semibold text-zinc-100">Inspector</div>
-        <div className="font-mono text-[10.5px] text-emerald-400">{block.id}</div>
+    <aside className="flex h-full min-h-0 flex-col overflow-hidden border-l border-zinc-800 bg-zinc-950">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-zinc-800 px-3.5 py-2.5">
+        <div className="min-w-0">
+          <div className="text-xs font-semibold text-zinc-100">Inspector</div>
+          <div className="truncate font-mono text-[10.5px] text-emerald-400">{block.id}</div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPinPreview((v) => !v)}
+            title="Pin live preview of selected block"
+            aria-label="Toggle pinned preview"
+            aria-pressed={pinPreview}
+            className={`flex h-7 w-7 items-center justify-center rounded-lg border transition ${
+              pinPreview
+                ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300'
+                : 'border-zinc-800 bg-zinc-900/80 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+            }`}
+          >
+            <Eye className="h-3.5 w-3.5" />
+          </button>
+          {block.type !== 'hero' && (
+            <button
+              type="button"
+              onClick={() => shuffleBlock(block.id)}
+              title="Shuffle this module"
+              aria-label={`Shuffle ${block.id}`}
+              className="flex shrink-0 items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900/80 px-2 py-1 text-[11px] font-medium text-emerald-300 transition hover:border-emerald-500/50 hover:bg-emerald-500/10"
+            >
+              <Shuffle className="h-3 w-3" />
+              Shuffle
+            </button>
+          )}
+        </div>
       </div>
-      <div className="studio-scroll flex-1 overflow-y-auto p-3.5">{renderFields(block)}</div>
+      {pinPreview && pinnedAsset && (
+        <div
+          className="shrink-0 border-b border-zinc-800 px-3 py-2"
+          style={{ backgroundColor: previewMode === 'dark' ? '#0d1117' : '#ffffff' }}
+        >
+          <img
+            src={svgToDataUri(previewMode === 'dark' ? pinnedAsset.dark : pinnedAsset.light)}
+            alt={pinnedAsset.alt}
+            className="mx-auto block max-h-[136px] w-auto max-w-full rounded"
+          />
+        </div>
+      )}
+      <div
+        ref={scrollRef}
+        className="studio-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3.5"
+      >
+        {renderFields(block)}
+      </div>
     </aside>
   )
 }

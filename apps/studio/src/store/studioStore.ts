@@ -12,6 +12,11 @@ import {
 } from '@gps/core'
 import { create } from 'zustand'
 import { createDefaultBlock, generateUniqueBlockId } from '../lib/blockFactory.js'
+import {
+  shuffleBlock as shuffleBlockConfig,
+  shuffleProfile,
+  shuffleTheme as shuffleThemeConfig,
+} from '../lib/shuffle.js'
 
 export const STORAGE_KEY = 'gps:state:v1'
 const MAX_HISTORY = 50
@@ -50,6 +55,7 @@ function pushHistory(past: ProfileConfig[], snapshot: ProfileConfig): ProfileCon
 export interface StudioState {
   config: ProfileConfig
   selectedBlockId: string | null
+  copiedBlock: ProfileBlock | null
   previewMode: PreviewMode
   viewTab: ViewTab
   metrics: GitHubMetricsSnapshot
@@ -62,6 +68,7 @@ export interface StudioState {
   dismissRecoveryWarning: () => void
   resetToDefault: () => void
   loadTemplate: (templateId: string) => void
+  loadSharedConfig: (config: ProfileConfig) => void
   importConfigJson: (rawJson: string) => void
   setTheme: (patch: Partial<ThemeConfig>) => void
   setMeta: (patch: Partial<ProfileMeta>) => void
@@ -71,6 +78,9 @@ export interface StudioState {
   setMetrics: (metrics: GitHubMetricsSnapshot, source: 'sample' | 'github-rest') => void
 
   addBlock: (type: ProfileBlock['type']) => void
+  insertPresetBlock: (block: ProfileBlock, options?: { replaceHero?: boolean }) => void
+  copyBlock: (blockId: string) => void
+  pasteBlock: () => void
   removeBlock: (blockId: string) => void
   duplicateBlock: (blockId: string) => void
   toggleBlock: (blockId: string) => void
@@ -80,6 +90,10 @@ export interface StudioState {
 
   upsertCustomEmblem: (id: string, emblem: CustomEmblem) => void
   deleteCustomEmblem: (id: string) => void
+
+  shuffleBlock: (blockId: string) => void
+  shuffleTheme: () => void
+  shuffleAllModules: () => void
 
   undo: () => void
   redo: () => void
@@ -102,6 +116,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
   return {
     config: initialConfig,
     selectedBlockId: initialConfig.blocks[0]?.id ?? null,
+    copiedBlock: null,
     previewMode: 'dark',
     viewTab: 'full',
     metrics: cloneConfig(DEFAULT_SAMPLE_METRICS),
@@ -162,6 +177,18 @@ export const useStudioStore = create<StudioState>((set, get) => {
       commitConfig(next, next.blocks[0]?.id ?? null)
     },
 
+    loadSharedConfig: (shared) => {
+      const next = cloneConfig(shared)
+      schedulePersist(next)
+      set({
+        config: next,
+        selectedBlockId: next.blocks[0]?.id ?? null,
+        past: [],
+        future: [],
+        recoveryWarning: null,
+      })
+    },
+
     importConfigJson: (rawJson) => {
       const parsed = parseProfileConfig(JSON.parse(rawJson))
       commitConfig(parsed, parsed.blocks[0]?.id ?? null)
@@ -191,6 +218,50 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const existing = new Set(config.blocks.map((b) => b.id))
       const created = createDefaultBlock(type, existing)
       commitConfig({ ...config, blocks: [...config.blocks, created] }, created.id)
+    },
+
+    insertPresetBlock: (block, options) => {
+      const { config } = get()
+      const cloned = cloneConfig(block)
+      cloned.enabled = true
+
+      if (options?.replaceHero && cloned.type === 'hero') {
+        const heroIdx = config.blocks.findIndex((b) => b.type === 'hero')
+        if (heroIdx !== -1) {
+          const existingHero = config.blocks[heroIdx]
+          if (existingHero) {
+            cloned.id = existingHero.id
+            const nextBlocks = [...config.blocks]
+            nextBlocks[heroIdx] = cloned
+            commitConfig({ ...config, blocks: nextBlocks }, cloned.id)
+            return
+          }
+        }
+      }
+
+      const existing = new Set(config.blocks.map((b) => b.id))
+      cloned.id = generateUniqueBlockId(cloned.id, existing)
+      const nextBlocks =
+        cloned.type === 'hero' && !config.blocks.some((b) => b.type === 'hero')
+          ? [cloned, ...config.blocks]
+          : [...config.blocks, cloned]
+      commitConfig({ ...config, blocks: nextBlocks }, cloned.id)
+    },
+
+    copyBlock: (blockId) => {
+      const found = get().config.blocks.find((b) => b.id === blockId)
+      if (!found) return
+      set({ copiedBlock: cloneConfig(found) })
+    },
+
+    pasteBlock: () => {
+      const { copiedBlock, config } = get()
+      if (!copiedBlock) return
+      const existing = new Set(config.blocks.map((b) => b.id))
+      const pasted = cloneConfig(copiedBlock)
+      pasted.enabled = true
+      pasted.id = generateUniqueBlockId(copiedBlock.id, existing)
+      commitConfig({ ...config, blocks: [...config.blocks, pasted] }, pasted.id)
     },
 
     removeBlock: (blockId) => {
@@ -270,6 +341,22 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const nextEmblems = { ...config.customEmblems }
       delete nextEmblems[id]
       commitConfig({ ...config, customEmblems: nextEmblems })
+    },
+
+    shuffleBlock: (blockId) => {
+      const { config } = get()
+      const nextBlocks = config.blocks.map((b) => (b.id === blockId ? shuffleBlockConfig(b) : b))
+      commitConfig({ ...config, blocks: nextBlocks })
+    },
+
+    shuffleTheme: () => {
+      const { config } = get()
+      commitConfig({ ...config, theme: shuffleThemeConfig(config.theme) })
+    },
+
+    shuffleAllModules: () => {
+      const { config } = get()
+      commitConfig(shuffleProfile(config))
     },
 
     undo: () => {

@@ -12,7 +12,7 @@ export const BLOCK_CATALOG: BlockCatalogEntry[] = [
     type: 'hero',
     label: 'Hero Banner',
     category: 'Heroes & Art',
-    description: '6 animated styles (Terminal, Aurora, Cyber, Swiss, Bento, Vim Split)',
+    description: '9 animated styles (Terminal, Studio Split, Arcade CRT, RPG Sheet & more)',
   },
   {
     type: 'typing-banner',
@@ -61,6 +61,18 @@ export const BLOCK_CATALOG: BlockCatalogEntry[] = [
     label: 'Now / Timeline',
     category: 'Identity & Story',
     description: 'Live "currently building" status + quote, or vertical career timeline',
+  },
+  {
+    type: 'achievements',
+    label: 'Achievement Shelf',
+    category: 'Identity & Story',
+    description: 'Platinum, gold, silver & bronze developer trophies with progress bars',
+  },
+  {
+    type: 'music-player',
+    label: 'Retro Deck',
+    category: 'Identity & Story',
+    description: 'Cassette, spinning vinyl, or Winamp deck with live equalizer (zero API)',
   },
   {
     type: 'divider',
@@ -278,6 +290,57 @@ export function createDefaultBlock(
             summary: 'Building tools for developers.',
           },
         ],
+      }
+    case 'achievements':
+      return {
+        id,
+        type: 'achievements',
+        enabled: true,
+        heading: 'TROPHY SHELF',
+        style: 'trophy-grid',
+        items: [
+          {
+            title: 'Open Source Author',
+            subtitle: 'Published tools used by developers worldwide',
+            tier: 'platinum',
+            icon: 'crown',
+            progress: 100,
+          },
+          {
+            title: 'Clean Architect',
+            subtitle: 'Zero-bloat systems with strong test coverage',
+            tier: 'gold',
+            icon: 'shield',
+            progress: 100,
+          },
+          {
+            title: 'Consistency Streak',
+            subtitle: 'Shipping steadily week after week',
+            tier: 'silver',
+            icon: 'flame',
+            progress: 72,
+          },
+          {
+            title: 'Polyglot Builder',
+            subtitle: 'Comfortable across backend, web & CLI stacks',
+            tier: 'bronze',
+            icon: 'code',
+            progress: 85,
+          },
+        ],
+      }
+    case 'music-player':
+      return {
+        id,
+        type: 'music-player',
+        enabled: true,
+        deckStyle: 'cassette',
+        trackTitle: 'Late Night Compile',
+        artist: 'Octokraft FM',
+        album: 'Zero-API Sessions',
+        bpmLabel: '118 BPM · STEREO',
+        duration: '03:42',
+        elapsedPercent: 64,
       }
     case 'divider':
       return {

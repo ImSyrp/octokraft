@@ -1,11 +1,14 @@
 import { STARTER_TEMPLATES } from '@gps/core'
 import {
-  ChevronDown,
+  Check,
   Download,
   Github,
   Loader2,
   Moon,
   Redo2,
+  Search,
+  Share2,
+  Shuffle,
   Sun,
   Terminal,
   Undo2,
@@ -14,29 +17,58 @@ import {
 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { importGitHubProfile } from '../lib/githubImport.js'
+import { encodeShareConfig } from '../lib/shareUrl.js'
 import { useStudioStore } from '../store/studioStore.js'
+import { CustomSelect } from './CustomSelect.js'
 
 interface TopBarProps {
   onOpenExport: () => void
+  onOpenPalette: () => void
+  activeTemplateId: string
+  onSelectTemplate: (id: string) => void
 }
 
-export function TopBar({ onOpenExport }: TopBarProps) {
+export function TopBar({
+  onOpenExport,
+  onOpenPalette,
+  activeTemplateId,
+  onSelectTemplate,
+}: TopBarProps) {
   const config = useStudioStore((s) => s.config)
   const previewMode = useStudioStore((s) => s.previewMode)
   const past = useStudioStore((s) => s.past)
   const future = useStudioStore((s) => s.future)
-  const loadTemplate = useStudioStore((s) => s.loadTemplate)
   const setPreviewMode = useStudioStore((s) => s.setPreviewMode)
   const setMeta = useStudioStore((s) => s.setMeta)
   const setMetrics = useStudioStore((s) => s.setMetrics)
   const importConfigJson = useStudioStore((s) => s.importConfigJson)
   const undo = useStudioStore((s) => s.undo)
   const redo = useStudioStore((s) => s.redo)
+  const shuffleAllModules = useStudioStore((s) => s.shuffleAllModules)
 
   const [usernameInput, setUsernameInput] = useState(config.meta.username || '')
   const [importing, setImporting] = useState(false)
+  const [sharedCopied, setSharedCopied] = useState(false)
   const [notice, setNotice] = useState<{ kind: 'info' | 'error'; text: string } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+
+  const handleShare = async () => {
+    try {
+      const { hash, strippedPortrait } = encodeShareConfig(config)
+      const url = `${window.location.origin}${window.location.pathname}${hash}`
+      await navigator.clipboard.writeText(url)
+      setSharedCopied(true)
+      setTimeout(() => setSharedCopied(false), 1800)
+      setNotice({
+        kind: 'info',
+        text: strippedPortrait
+          ? 'Shareable link copied! Large uploaded portrait was trimmed to keep the URL compact.'
+          : 'Shareable link copied to clipboard!',
+      })
+    } catch {
+      setNotice({ kind: 'error', text: 'Could not copy shareable link in this browser context.' })
+    }
+  }
 
   const handleGitHubImport = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -80,7 +112,7 @@ export function TopBar({ onOpenExport }: TopBarProps) {
   }
 
   return (
-    <header className="shrink-0 border-b border-zinc-800 bg-zinc-950/95 backdrop-blur">
+    <header className="relative z-30 shrink-0 border-b border-zinc-800 bg-zinc-950/95 backdrop-blur">
       <div className="flex h-14 items-center justify-between gap-3 px-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex items-center gap-2">
@@ -95,23 +127,32 @@ export function TopBar({ onOpenExport }: TopBarProps) {
 
           <div className="h-5 w-px bg-zinc-800 hidden md:block" />
 
-          <div className="relative hidden shrink-0 md:block">
-            <select
-              aria-label="Starter template"
-              onChange={(e) => {
-                if (e.target.value) loadTemplate(e.target.value)
-              }}
-              defaultValue="systems-backend"
-              className="h-8 appearance-none rounded-lg border border-zinc-800 bg-zinc-900 pl-2.5 pr-7 text-xs font-medium text-zinc-200 outline-none focus:border-emerald-500/60"
-            >
-              {STARTER_TEMPLATES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 top-2.5 h-3.5 w-3.5 text-zinc-500" />
+          <div className="hidden w-52 shrink-0 md:block">
+            <CustomSelect
+              value={activeTemplateId}
+              options={STARTER_TEMPLATES.map((t) => ({
+                value: t.id,
+                label: t.name,
+                description: t.tagline,
+              }))}
+              onChange={(id) => onSelectTemplate(id)}
+              ariaLabel="Starter template"
+              menuClassName="w-72"
+            />
           </div>
+
+          <button
+            type="button"
+            onClick={onOpenPalette}
+            title="Quick Actions (Ctrl+K)"
+            className="hidden h-8 items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/70 px-2.5 text-xs text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-200 sm:flex"
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span className="hidden xl:inline">Search</span>
+            <kbd className="rounded border border-zinc-700 bg-zinc-950 px-1 py-0.5 font-mono text-[9.5px] text-zinc-400">
+              Ctrl+K
+            </kbd>
+          </button>
 
           <form onSubmit={handleGitHubImport} className="hidden items-center gap-1.5 lg:flex">
             <div className="relative flex items-center">
@@ -136,6 +177,17 @@ export function TopBar({ onOpenExport }: TopBarProps) {
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={shuffleAllModules}
+            title="Shuffle theme & all active modules"
+            aria-label="Shuffle all modules"
+            className="flex h-8 items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 text-xs font-medium text-emerald-300 transition hover:border-emerald-500/50 hover:bg-emerald-500/10"
+          >
+            <Shuffle className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Shuffle</span>
+          </button>
+
           <div className="flex rounded-lg border border-zinc-800 bg-zinc-900 p-0.5">
             <button
               type="button"
@@ -205,6 +257,21 @@ export function TopBar({ onOpenExport }: TopBarProps) {
           >
             <Upload className="h-3.5 w-3.5" />
             <span className="hidden xl:inline">Import</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleShare()}
+            title="Copy shareable profile link"
+            aria-label="Share profile link"
+            className="hidden h-8 items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 sm:flex"
+          >
+            {sharedCopied ? (
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+            ) : (
+              <Share2 className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden 2xl:inline">{sharedCopied ? 'Copied' : 'Share'}</span>
           </button>
 
           <button
