@@ -1,10 +1,12 @@
 import type { ProfileBlock } from '../schema/config.js'
+import { renderAchievements } from './achievements.js'
 import { renderCodeCard } from './code-card.js'
 import { renderDivider } from './divider.js'
 import { renderEmblemBlock } from './emblem.js'
 import { renderFeaturedProjects } from './featured-projects.js'
 import { renderGitHubStats } from './github-stats.js'
 import { renderHero } from './hero.js'
+import { renderMusicPlayer } from './music-player.js'
 import { renderNeofetch } from './neofetch.js'
 import { renderNowTimeline } from './now-timeline.js'
 import { renderQuestLog } from './quest-log.js'
@@ -37,6 +39,10 @@ export function renderBlockAssets(block: ProfileBlock, ctx: RenderContext): Rend
       return renderFeaturedProjects(block, ctx)
     case 'now-timeline':
       return renderNowTimeline(block, ctx)
+    case 'achievements':
+      return renderAchievements(block, ctx)
+    case 'music-player':
+      return renderMusicPlayer(block, ctx)
     case 'divider':
       return renderDivider(block, ctx)
     case 'tech-stack':

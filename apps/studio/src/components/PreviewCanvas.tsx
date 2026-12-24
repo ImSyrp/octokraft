@@ -1,10 +1,25 @@
 import { renderProfileBundle } from '@gps/core'
-import { Check, Code2, Copy, Download, Eye, FileCode2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import {
+  Check,
+  Code2,
+  Copy,
+  Download,
+  Eye,
+  FileCode2,
+  Maximize2,
+  Minimize2,
+  Shuffle,
+} from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { downloadTextFile, svgToDataUri } from '../lib/zipExport.js'
 import { useStudioStore } from '../store/studioStore.js'
 
-export function PreviewCanvas() {
+interface PreviewCanvasProps {
+  focusMode?: boolean
+  onToggleFocus?: () => void
+}
+
+export function PreviewCanvas({ focusMode = false, onToggleFocus }: PreviewCanvasProps) {
   const config = useStudioStore((s) => s.config)
   const metrics = useStudioStore((s) => s.metrics)
   const previewMode = useStudioStore((s) => s.previewMode)
@@ -12,9 +27,24 @@ export function PreviewCanvas() {
   const selectedBlockId = useStudioStore((s) => s.selectedBlockId)
   const selectBlock = useStudioStore((s) => s.selectBlock)
   const setViewTab = useStudioStore((s) => s.setViewTab)
+  const shuffleBlock = useStudioStore((s) => s.shuffleBlock)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const blockRefs = useRef<Record<string, HTMLElement | null>>({})
 
   const bundle = useMemo(() => renderProfileBundle(config, { metrics }), [config, metrics])
+
+  useEffect(() => {
+    if (viewTab !== 'full' || !selectedBlockId) return
+    const el = blockRefs.current[selectedBlockId]
+    const container = scrollContainerRef.current
+    if (!el || !container) return
+    const elRect = el.getBoundingClientRect()
+    const cRect = container.getBoundingClientRect()
+    if (elRect.top < cRect.top + 8 || elRect.bottom > cRect.bottom - 8) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [selectedBlockId, viewTab])
 
   const copyText = async (text: string, key: string) => {
     try {
@@ -33,7 +63,7 @@ export function PreviewCanvas() {
       : bundle.blocks
 
   return (
-    <main className="flex h-full min-w-0 flex-1 flex-col bg-zinc-900/60">
+    <main className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-zinc-900/60">
       <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-zinc-950/60 px-3 py-2">
         <div className="flex items-center gap-1 rounded-lg bg-zinc-900 p-0.5">
           {(
@@ -63,10 +93,29 @@ export function PreviewCanvas() {
           <span className="hidden sm:inline">
             GitHub {isDark ? 'Dark (#0d1117)' : 'Light (#ffffff)'}
           </span>
+          {onToggleFocus && (
+            <button
+              type="button"
+              onClick={onToggleFocus}
+              title={focusMode ? 'Show sidebars' : 'Focus Mode (hide sidebars)'}
+              aria-label={focusMode ? 'Exit focus mode' : 'Enter focus mode'}
+              className={`ml-1 hidden items-center gap-1 rounded-md border px-2 py-1 font-sans text-[11px] font-medium transition lg:flex ${
+                focusMode
+                  ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+                  : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+              }`}
+            >
+              {focusMode ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
+              {focusMode ? 'Panels' : 'Focus'}
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="studio-scroll flex-1 overflow-y-auto p-3 sm:p-6">
+      <div
+        ref={scrollContainerRef}
+        className="studio-scroll min-h-0 flex-1 overflow-y-auto p-3 sm:p-6"
+      >
         {viewTab === 'markdown' ? (
           <div className="mx-auto max-w-[896px] overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
             <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-2.5">
@@ -124,6 +173,9 @@ export function PreviewCanvas() {
                 return (
                   <section
                     key={block.id}
+                    ref={(node) => {
+                      blockRefs.current[block.id] = node
+                    }}
                     aria-label={block.id}
                     className={`group relative rounded-xl p-1 text-left transition ${
                       selected
@@ -139,6 +191,19 @@ export function PreviewCanvas() {
                     />
                     {firstAsset && (
                       <div className="absolute right-2 top-2 z-10 flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-950/90 p-1 opacity-0 shadow-lg backdrop-blur transition group-hover:opacity-100 group-focus-within:opacity-100">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            shuffleBlock(block.id)
+                          }}
+                          title="Shuffle this module"
+                          aria-label={`Shuffle block ${block.id}`}
+                          className="flex items-center gap-1 rounded px-2 py-1 text-[10.5px] font-medium text-emerald-300 hover:bg-emerald-500/10"
+                        >
+                          <Shuffle className="h-3 w-3" />
+                          Shuffle
+                        </button>
                         <button
                           type="button"
                           onClick={(e) => {

@@ -241,4 +241,69 @@ describe('profileConfigSchema', () => {
       }),
     ).toThrow()
   })
+
+  it('validates HD stipple portrait resolutions, packedBits, morph logos, and 18 YAML rows', () => {
+    for (const size of [8, 16, 32, 64, 128, 180, 256] as const) {
+      const byteLen = Math.ceil((size * size) / 8)
+      const packedBits = Buffer.alloc(byteLen, 0xaa).toString('base64')
+      const parsed = parseProfileConfig({
+        ...VALID_CONFIG,
+        blocks: [
+          {
+            ...VALID_CONFIG.blocks[0],
+            variant: 'vim-split',
+            portrait: {
+              size,
+              bitDepth: '1bit',
+              algorithm: 'floyd-steinberg',
+              packedBits,
+              morphLogos: ['linux', 'kubernetes'],
+              customMorphLogo: {
+                name: 'custom-tux',
+                size: 128,
+                packedBits: Buffer.alloc(2048, 0x55).toString('base64'),
+              },
+              morphShuffle: true,
+              morphSeed: 42,
+            },
+            yamlLines: Array.from({ length: 18 }, (_, i) => ({
+              key: i % 6 === 0 ? 'section' : `k${i}`,
+              value: i % 6 === 0 ? '' : `value ${i}`,
+            })),
+          },
+        ],
+      })
+      expect(parsed.blocks).toHaveLength(1)
+    }
+
+    expect(() =>
+      parseProfileConfig({
+        ...VALID_CONFIG,
+        blocks: [
+          {
+            ...VALID_CONFIG.blocks[0],
+            portrait: { size: 32, algorithm: 'floyd-steinberg' },
+          },
+        ],
+      }),
+    ).toThrow()
+
+    expect(() =>
+      parseProfileConfig({
+        ...VALID_CONFIG,
+        blocks: [
+          {
+            ...VALID_CONFIG.blocks[0],
+            portrait: {
+              size: 128,
+              bitDepth: '1bit',
+              algorithm: 'floyd-steinberg',
+              packedBits: Buffer.alloc(2048, 0xff).toString('base64'),
+              morphLogos: ['linux', 'kubernetes', 'docker', 'github'],
+            },
+          },
+        ],
+      }),
+    ).toThrow()
+  })
 })

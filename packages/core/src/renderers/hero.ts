@@ -8,6 +8,7 @@ import {
   type ThemeMode,
   truncateText,
 } from '../svg/primitives.js'
+import { renderPortraitVisual } from '../svg/stipple.js'
 import type { ThemeModeTokens } from '../themes/presets.js'
 import { darkenForLightSurface } from '../themes/resolve.js'
 import { getModeTokens, pickFonts, type RenderContext, type RenderedAsset } from './types.js'
@@ -99,35 +100,6 @@ function renderRolePills(
   return out.join('\n  ')
 }
 
-function renderDitherPortraitMarkup(
-  pixels: string,
-  x: number,
-  y: number,
-  cellSize: number,
-  ramp: [string, string, string, string],
-): string {
-  const rects: string[] = []
-  for (let row = 0; row < 32; row++) {
-    let col = 0
-    while (col < 32) {
-      const ch = pixels[row * 32 + col] ?? '0'
-      let span = 1
-      while (col + span < 32 && pixels[row * 32 + col + span] === ch) {
-        span += 1
-      }
-      const tone = Number(ch)
-      const fill = ramp[tone === 1 ? 1 : tone === 2 ? 2 : tone === 3 ? 3 : 0]
-      if (tone > 0) {
-        rects.push(
-          `<rect x="${x + col * cellSize}" y="${y + row * cellSize}" width="${span * cellSize}" height="${cellSize}" fill="${fill}"/>`,
-        )
-      }
-      col += span
-    }
-  }
-  return rects.join('\n      ')
-}
-
 function renderTaglineMarkup(options: {
   block: HeroBlock
   x: number
@@ -184,22 +156,44 @@ function renderPortraitFrame(options: {
   y: number
   size: number
   clipId: string
+  idBase: string
   t: ThemeModeTokens
   mono: string
-}): { def: string; markup: string } {
-  const { block, x, y, size, clipId, t, mono } = options
-  const ramp: [string, string, string, string] = [t.bg, t.border, t.accentSecondary, t.accent]
-  const inner = block.portrait
-    ? renderDitherPortraitMarkup(block.portrait.pixels, x, y, size / 32, ramp)
-    : `<circle cx="${x + size / 2}" cy="${y + size * 0.42}" r="${size * 0.2}" fill="${t.accent}" fill-opacity="0.28" stroke="${t.accent}" stroke-width="1.5"/>
-      <path d="M${x + size * 0.22} ${y + size * 0.86} C${x + size * 0.22} ${y + size * 0.64} ${x + size * 0.78} ${y + size * 0.64} ${x + size * 0.78} ${y + size * 0.86}" fill="${t.accentSecondary}" fill-opacity="0.32" stroke="${t.accentSecondary}" stroke-width="1.5"/>
-      <text x="${x + size / 2}" y="${y + size * 0.94}" text-anchor="middle" font-family="${mono}" font-size="9" fill="${t.textMuted}">${escapeXml(truncateText(block.title, 16))}</text>`
+  anim: boolean
+}): { def: string; css: string; markup: string; pointCount: number; activeLogos: string[] } {
+  const { block, x, y, size, clipId, idBase, t, mono, anim } = options
+  if (block.portrait) {
+    const rendered = renderPortraitVisual({
+      portrait: block.portrait,
+      idBase,
+      x,
+      y,
+      displaySize: size,
+      tokens: t,
+      anim,
+    })
+    return {
+      def: `<clipPath id="${clipId}"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="8"/></clipPath>`,
+      css: rendered.css,
+      pointCount: rendered.pointCount,
+      activeLogos: rendered.activeLogos,
+      markup: `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="8" fill="${t.bg}" stroke="${t.border}" stroke-width="1.2"/>
+    <g clip-path="url(#${clipId})">
+      ${rendered.markup}
+    </g>`,
+    }
+  }
 
   return {
-    def: `<clipPath id="${clipId}"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="10"/></clipPath>`,
-    markup: `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="10" fill="${t.surfaceAlt}" stroke="${t.border}" stroke-width="1.2"/>
+    def: `<clipPath id="${clipId}"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="8"/></clipPath>`,
+    css: '',
+    pointCount: 0,
+    activeLogos: [],
+    markup: `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="8" fill="${t.surfaceAlt}" stroke="${t.border}" stroke-width="1.2"/>
     <g clip-path="url(#${clipId})">
-      ${inner}
+      <circle cx="${x + size / 2}" cy="${y + size * 0.42}" r="${size * 0.2}" fill="${t.accent}" fill-opacity="0.28" stroke="${t.accent}" stroke-width="1.5"/>
+      <path d="M${x + size * 0.22} ${y + size * 0.86} C${x + size * 0.22} ${y + size * 0.64} ${x + size * 0.78} ${y + size * 0.64} ${x + size * 0.78} ${y + size * 0.86}" fill="${t.accentSecondary}" fill-opacity="0.32" stroke="${t.accentSecondary}" stroke-width="1.5"/>
+      <text x="${x + size / 2}" y="${y + size * 0.94}" text-anchor="middle" font-family="${mono}" font-size="9" fill="${t.textMuted}">${escapeXml(truncateText(block.title, 16))}</text>
     </g>`,
   }
 }
@@ -251,14 +245,21 @@ function renderVisualSlot(options: {
   anim: boolean
   floatClass: string
   pulseClass: string
-}): { def: string; css: string; markup: string } {
+}): { def: string; css: string; markup: string; pointCount?: number; activeLogos?: string[] } {
   const { visual, block, ctx, mode, t, mono, x, y, size, anim, floatClass, pulseClass } = options
   if (visual === 'none') return { def: '', css: '', markup: '' }
 
   if (visual === 'portrait') {
     const clipId = defsId(block.id, mode, 'slot-pclip')
-    const p = renderPortraitFrame({ block, x, y, size, clipId, t, mono })
-    return { def: p.def, css: '', markup: p.markup }
+    const idBase = defsId(block.id, mode, 'morph')
+    const p = renderPortraitFrame({ block, x, y, size, clipId, idBase, t, mono, anim })
+    return {
+      def: p.def,
+      css: p.css,
+      markup: p.markup,
+      pointCount: p.pointCount,
+      activeLogos: p.activeLogos,
+    }
   }
 
   if (visual === 'emblem') {
@@ -268,6 +269,9 @@ function renderVisualSlot(options: {
       blockId: `${block.id}-emb`,
       animations: anim,
       customEmblems: ctx.customEmblems,
+      emblemStyle: block.emblemStyle,
+      emblemPalette: block.emblemPalette,
+      emblemVariant: block.emblemVariant,
     })
     if (!emblem) return { def: '', css: '', markup: '' }
     const scale = Number((size / 156).toFixed(3))
@@ -424,6 +428,7 @@ function renderSpotlightGlass(block: HeroBlock, ctx: RenderContext, mode: ThemeM
   const rx = ctx.theme.radiusPx
   const showGlow = block.showGlow !== false
   const showBorder = block.showBorder !== false
+  const showAccentBar = block.showAccentBar !== false
   const visual = resolveEffectiveVisual(
     block,
     block.portrait ? 'portrait' : block.emblemId ? 'emblem' : 'code-card',
@@ -489,10 +494,12 @@ function renderSpotlightGlass(block: HeroBlock, ctx: RenderContext, mode: ThemeM
       <stop offset="0%" stop-color="${t.bg}"/>
       <stop offset="100%" stop-color="${t.bgAlt}"/>
     </linearGradient>`,
-    `<linearGradient id="${idBar}" x1="0" y1="0" x2="180" y2="0" gradientUnits="userSpaceOnUse">
+    showAccentBar
+      ? `<linearGradient id="${idBar}" x1="0" y1="0" x2="180" y2="0" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="${t.accent}"/>
       <stop offset="100%" stop-color="${t.accentSecondary}"/>
-    </linearGradient>`,
+    </linearGradient>`
+      : '',
     showGlow
       ? `<radialGradient id="${idGlow1}" cx="${isLeft ? '180' : '740'}" cy="48" r="290" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="${t.accent}" stop-opacity="${mode === 'dark' ? '0.32' : '0.2'}"/>
@@ -544,7 +551,7 @@ function renderSpotlightGlass(block: HeroBlock, ctx: RenderContext, mode: ThemeM
   <text x="${textX + 22}" y="52.5" font-family="${fonts.mono}" font-size="10" font-weight="700" fill="${t.text}">${escapeXml(truncateText(block.statusBadge || 'Online', 22))}</text>
   ${locChip}
   <text x="${textX}" y="106" class="title">${escapeXml(truncateText(block.title, visual === 'none' ? 30 : 24))}</text>
-  <rect x="${textX}" y="116" width="132" height="3.5" rx="2" fill="url(#${idBar})"/>
+  ${showAccentBar ? `<rect x="${textX}" y="116" width="132" height="3.5" rx="2" fill="url(#${idBar})"/>` : ''}
   <text x="${textX}" y="139" class="sub">${escapeXml(truncateText(block.subtitle || block.greeting || '', visual === 'none' ? 76 : 54))}</text>
   ${tagline.markup}
   ${pills}
@@ -1020,11 +1027,9 @@ function renderVimSplit(block: HeroBlock, ctx: RenderContext, mode: ThemeMode): 
   const anim = ctx.theme.animations
   const rx = ctx.theme.radiusPx
   const showBorder = block.showBorder !== false
-  const winTitle = truncateText(block.windowTitle || 'vim profile.yml', 36)
-  const fileName = truncateText(
-    block.windowTitle ? block.windowTitle.replace(/^vim\s+/i, '') : 'profile.yml',
-    28,
-  )
+  const showAccentBar = block.showAccentBar !== false
+  const rawTitle = block.windowTitle ? block.windowTitle.replace(/^vim\s+/i, '') : 'spec.yaml'
+  const fileName = truncateText(rawTitle, 26)
   const visualDefault: EffectiveVisual = block.portrait
     ? 'portrait'
     : block.emblemId
@@ -1034,19 +1039,26 @@ function renderVimSplit(block: HeroBlock, ctx: RenderContext, mode: ThemeMode): 
   const hideLeftPane = block.visualMode === 'none'
   const flipRight = block.visualPosition === 'right' && !hideLeftPane
 
-  const visualPaneX = flipRight ? 606 : 22
-  const yamlPaneX = hideLeftPane ? 22 : flipRight ? 22 : 312
-  const yamlPaneW = hideLeftPane ? 856 : 566
+  const paneW = 304
+  const visualPaneX = flipRight ? 574 : 22
+  const yamlPaneX = hideLeftPane ? 22 : flipRight ? 22 : 344
+  const yamlPaneW = hideLeftPane ? 856 : 534
+  const canvasH = 408
+  const paneY = 56
+  const paneH = 330
+  const footerTop = paneY + paneH - 30
 
-  const idBlink = defsId(block.id, mode, 'vimcur')
+  const idBlink = defsId(block.id, mode, 'ws-cur')
   const idPat = defsId(block.id, mode, 'pat')
   const idFloat = defsId(block.id, mode, 'float')
   const idPulse = defsId(block.id, mode, 'pulse')
+  const idBar = defsId(block.id, mode, 'ws-bar')
 
-  const pat = renderBackdropPattern(idPat, resolvePattern(block, 'none'), 900, 360, rx, t, mode)
+  const pat = renderBackdropPattern(idPat, resolvePattern(block, 'grid'), 900, canvasH, rx, t, mode)
 
   const defaultYamlLines = [
-    { key: 'name', value: block.title },
+    { key: 'profile', value: '' },
+    { key: 'subject', value: block.title },
     { key: 'role', value: block.subtitle || 'Software Engineer' },
     { key: 'status', value: block.statusBadge || 'online' },
     { key: 'location', value: block.location || 'Remote' },
@@ -1055,7 +1067,7 @@ function renderVimSplit(block: HeroBlock, ctx: RenderContext, mode: ThemeMode): 
   ]
   const yamlRows = (
     block.yamlLines && block.yamlLines.length > 0 ? block.yamlLines : defaultYamlLines
-  ).slice(0, 9)
+  ).slice(0, 18)
 
   const slot =
     visual === 'portrait'
@@ -1067,8 +1079,8 @@ function renderVimSplit(block: HeroBlock, ctx: RenderContext, mode: ThemeMode): 
           t,
           mono: fonts.mono,
           x: visualPaneX + 24,
-          y: 106,
-          size: 224,
+          y: 96,
+          size: 256,
           anim,
           floatClass: idFloat,
           pulseClass: idPulse,
@@ -1081,9 +1093,9 @@ function renderVimSplit(block: HeroBlock, ctx: RenderContext, mode: ThemeMode): 
             mode,
             t,
             mono: fonts.mono,
-            x: visualPaneX + 46,
-            y: 128,
-            size: 175,
+            x: visualPaneX + 64,
+            y: 132,
+            size: 176,
             anim,
             floatClass: idFloat,
             pulseClass: idPulse,
@@ -1096,8 +1108,8 @@ function renderVimSplit(block: HeroBlock, ctx: RenderContext, mode: ThemeMode): 
               mode,
               t,
               mono: fonts.mono,
-              x: visualPaneX + 30,
-              y: 146,
+              x: visualPaneX + 46,
+              y: 158,
               size: 132,
               cardWidth: 212,
               cardHeight: 132,
@@ -1108,24 +1120,48 @@ function renderVimSplit(block: HeroBlock, ctx: RenderContext, mode: ThemeMode): 
           : {
               def: '',
               css: '',
-              markup: `<rect x="${visualPaneX + 24}" y="106" width="224" height="224" rx="8" fill="${t.bg}" stroke="${t.border}" stroke-width="1"/>
-    <circle cx="${visualPaneX + 136}" cy="196" r="46" fill="${t.accent}" fill-opacity="0.22" stroke="${t.accent}" stroke-width="2"/>
-    <circle cx="${visualPaneX + 136}" cy="196" r="24" fill="${t.accentSecondary}" fill-opacity="0.35"/>
-    <text x="${visualPaneX + 136}" y="286" text-anchor="middle" font-family="${fonts.mono}" font-size="11" font-weight="600" fill="${t.textMuted}">${escapeXml(truncateText(block.title, 22))}</text>`,
+              pointCount: 0,
+              activeLogos: [] as string[],
+              markup: `<rect x="${visualPaneX + 24}" y="96" width="256" height="256" rx="10" fill="${t.bg}" stroke="${t.border}" stroke-width="1"/>
+    <circle cx="${visualPaneX + 152}" cy="208" r="52" fill="${t.accent}" fill-opacity="0.22" stroke="${t.accent}" stroke-width="2"/>
+    <circle cx="${visualPaneX + 152}" cy="208" r="28" fill="${t.accentSecondary}" fill-opacity="0.35"/>
+    <text x="${visualPaneX + 152}" y="310" text-anchor="middle" font-family="${fonts.mono}" font-size="11" font-weight="600" fill="${t.textMuted}">${escapeXml(truncateText(block.title, 22))}</text>`,
             }
 
-  const lineValMax = hideLeftPane ? 76 : 46
+  const rowStep = yamlRows.length > 13 ? 16.5 : 19.5
+  const lineFontSize = yamlRows.length > 13 ? '11.2' : '12'
+  const lineValMax = hideLeftPane ? 76 : yamlRows.length > 13 ? 44 : 42
   const lineMarkup = yamlRows
     .map((row, idx) => {
-      const y = 122 + idx * 21
-      const lineNum = String(idx + 1).padStart(2, ' ')
-      return `<text x="${yamlPaneX + 52}" y="${y}" text-anchor="end" font-family="${fonts.mono}" font-size="12" fill="${t.textMuted}" opacity="0.6">${lineNum}</text>
-  <text x="${yamlPaneX + 70}" y="${y}" font-family="${fonts.mono}" font-size="12.5"><tspan fill="${t.syntax.property}" font-weight="600">${escapeXml(truncateText(row.key, 18))}:</tspan> <tspan fill="${t.syntax.string}">${escapeXml(truncateText(row.value, lineValMax))}</tspan></text>`
+      const y = 108 + idx * rowStep
+      const lineNum = String(idx + 1).padStart(2, '0')
+      const isSection = row.value.trim() === ''
+      if (isSection) {
+        const label = truncateText(row.key.toUpperCase(), 18)
+        const pillW = Math.max(54, label.length * 6.8 + 16)
+        return `<rect x="${yamlPaneX + 14}" y="${y - 10}" width="2.5" height="13" rx="1" fill="${t.accentSecondary}"/>
+  <text x="${yamlPaneX + 36}" y="${y}" text-anchor="end" font-family="${fonts.mono}" font-size="9.5" fill="${t.textMuted}" opacity="0.45">${lineNum}</text>
+  <rect x="${yamlPaneX + 46}" y="${y - 10}" width="${pillW}" height="14" rx="4" fill="${t.accentSecondary}" fill-opacity="0.16" stroke="${t.accentSecondary}" stroke-opacity="0.38" stroke-width="0.8"/>
+  <text x="${yamlPaneX + 46 + pillW / 2}" y="${y - 0.5}" text-anchor="middle" font-family="${fonts.mono}" font-size="8.8" font-weight="700" letter-spacing="0.06em" fill="${t.accentSecondary}">${escapeXml(label)}</text>`
+      }
+      return `<text x="${yamlPaneX + 36}" y="${y}" text-anchor="end" font-family="${fonts.mono}" font-size="9.5" fill="${t.textMuted}" opacity="0.42">${lineNum}</text>
+  <text x="${yamlPaneX + 54}" y="${y}" font-family="${fonts.mono}" font-size="${lineFontSize}"><tspan fill="${t.accent}" font-weight="600">${escapeXml(truncateText(row.key, 18))}</tspan><tspan fill="${t.textMuted}">:</tspan> <tspan fill="${t.text}">${escapeXml(truncateText(row.value, lineValMax))}</tspan></text>`
     })
     .join('\n  ')
 
-  const curY = 122 + yamlRows.length * 21
-  const defs = [pat.def, slot.def].filter(Boolean).join('\n    ')
+  const curY = 108 + yamlRows.length * rowStep
+  const defs = [
+    showAccentBar
+      ? `<linearGradient id="${idBar}" x1="0" y1="0" x2="900" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${t.accent}"/>
+      <stop offset="100%" stop-color="${t.accentSecondary}"/>
+    </linearGradient>`
+      : '',
+    pat.def,
+    slot.def,
+  ]
+    .filter(Boolean)
+    .join('\n    ')
 
   const style = [
     anim
@@ -1142,49 +1178,310 @@ function renderVimSplit(block: HeroBlock, ctx: RenderContext, mode: ThemeMode): 
     .filter(Boolean)
     .join('\n')
 
-  const paneHeader =
-    visual === 'portrait'
-      ? `dither://${block.portrait?.algorithm ?? 'atkinson'}-32px`
+  const bitLabel =
+    block.portrait?.bitDepth === '1bit' || block.portrait?.algorithm === 'floyd-steinberg'
+      ? '1B'
+      : '2B'
+  const paneTag =
+    visual === 'portrait' && block.portrait
+      ? `SIGNAL · ${block.portrait.size}PX/${bitLabel}`
       : visual === 'code-card'
-        ? 'status://snippet'
-        : 'emblem://preview'
+        ? 'SNIPPET · TS'
+        : 'EMBLEM · LIVE'
+
+  const formatLogoTag = (name: string) => {
+    const low = name.toLowerCase()
+    if (low === 'kubernetes') return 'K8S'
+    if (low === 'terraform') return 'TF'
+    return name.toUpperCase()
+  }
+  const activeLogos = slot.activeLogos ?? []
+  const chipLabels =
+    visual === 'portrait' && activeLogos.length > 0
+      ? activeLogos.slice(0, 3).map(formatLogoTag)
+      : [visual === 'portrait' ? 'DITHER' : 'VECTOR']
+
+  let chipX = visualPaneX + 14
+  const morphChips = chipLabels
+    .map((lbl) => {
+      const w = Math.max(40, lbl.length * 6.2 + 12)
+      const out = `<rect x="${chipX}" y="${footerTop + 7}" width="${w}" height="16" rx="4" fill="${t.bg}" stroke="${t.accent}" stroke-opacity="0.45" stroke-width="0.9"/>
+  <text x="${chipX + w / 2}" y="${footerTop + 18}" text-anchor="middle" font-family="${fonts.mono}" font-size="8.2" font-weight="700" fill="${t.accent}">${escapeXml(lbl)}</text>`
+      chipX += w + 5
+      return out
+    })
+    .join('\n  ')
+
+  const ptsTag =
+    visual === 'portrait' && block.portrait
+      ? `${String(slot.pointCount ?? 0).padStart(4, '0')} PTS`
+      : 'SVG'
+
+  const rulerTicks = Array.from({ length: 17 }, (_, i) => {
+    const tx = visualPaneX + 18 + i * 16.8
+    const th = i % 4 === 0 ? 6 : 3
+    return `<line x1="${tx.toFixed(1)}" y1="86" x2="${tx.toFixed(1)}" y2="${86 + th}" stroke="${t.accentSecondary}" stroke-opacity="0.4" stroke-width="1"/>`
+  }).join('')
 
   const visualPane = hideLeftPane
     ? ''
-    : `<rect x="${visualPaneX}" y="54" width="272" height="288" rx="8" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
-  <line x1="${visualPaneX}" y1="84" x2="${visualPaneX + 272}" y2="84" stroke="${t.border}" stroke-width="1"/>
-  <text x="${visualPaneX + 14}" y="73" font-family="${fonts.mono}" font-size="11" font-weight="700" fill="${t.accent}">${paneHeader}</text>
-  ${slot.markup}`
+    : `<rect x="${visualPaneX}" y="${paneY}" width="${paneW}" height="${paneH}" rx="10" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
+  <line x1="${visualPaneX}" y1="84" x2="${visualPaneX + paneW}" y2="84" stroke="${t.border}" stroke-width="1"/>
+  <rect x="${visualPaneX + 12}" y="61" width="${Math.max(96, paneTag.length * 6 + 16)}" height="18" rx="5" fill="${t.accentSecondary}" fill-opacity="0.14" stroke="${t.accentSecondary}" stroke-opacity="0.38" stroke-width="0.8"/>
+  <text x="${visualPaneX + 20}" y="73" font-family="${fonts.mono}" font-size="9" font-weight="700" letter-spacing="0.06em" fill="${t.accentSecondary}">${paneTag}</text>
+  ${rulerTicks}
+  ${slot.markup}
+  <line x1="${visualPaneX}" y1="${footerTop}" x2="${visualPaneX + paneW}" y2="${footerTop}" stroke="${t.border}" stroke-width="1"/>
+  <path d="M${visualPaneX + 1} ${footerTop + 1} H${visualPaneX + paneW - 1} V${paneY + paneH - 10} A9 9 0 0 1 ${visualPaneX + paneW - 10} ${paneY + paneH - 1} H${visualPaneX + 10} A9 9 0 0 1 ${visualPaneX + 1} ${paneY + paneH - 10} Z" fill="${t.surfaceAlt}"/>
+  ${morphChips}
+  <text x="${visualPaneX + paneW - 12}" y="${footerTop + 18}" text-anchor="end" font-family="${fonts.mono}" font-size="8.6" font-weight="600" fill="${t.textMuted}">${ptsTag}</text>`
 
   const statusRight = yamlPaneX + yamlPaneW
-  const body = `  <rect x="1" y="1" width="898" height="358" rx="${rx}" fill="${t.bg}"${showBorder ? ` stroke="${t.border}" stroke-width="1.5"` : ''}/>
+  const handle = truncateText(`@${ctx.metrics.username || 'dev'}`, 20)
+  const handleW = Math.max(74, handle.length * 6.8 + 20)
+  const statusText = truncateText(block.statusBadge || 'ONLINE', 16).toUpperCase()
+  const statusPillW = Math.max(76, statusText.length * 6.5 + 26)
+
+  const body = `  <rect x="1" y="1" width="898" height="${canvasH - 2}" rx="${rx}" fill="${t.bg}"${showBorder ? ` stroke="${t.border}" stroke-width="1.5"` : ''}/>
   ${pat.rect}
-  <path d="M2 ${rx + 1} A${rx} ${rx} 0 0 1 ${rx + 1} 2 H${899 - rx} A${rx} ${rx} 0 0 1 898 ${rx + 1} V38 H2 Z" fill="${t.surfaceAlt}"/>
-  <line x1="2" y1="38" x2="898" y2="38" stroke="${t.border}" stroke-width="1"/>
-  <circle cx="24" cy="20" r="5.5" fill="#ff5f57"/>
-  <circle cx="42" cy="20" r="5.5" fill="#febc2e"/>
-  <circle cx="60" cy="20" r="5.5" fill="#28c840"/>
-  <text x="450" y="24" text-anchor="middle" font-family="${fonts.mono}" font-size="12" font-weight="600" fill="${t.textMuted}">${escapeXml(winTitle)}</text>
+  <path d="M2 ${rx + 1} A${rx} ${rx} 0 0 1 ${rx + 1} 2 H${899 - rx} A${rx} ${rx} 0 0 1 898 ${rx + 1} V40 H2 Z" fill="${t.surfaceAlt}"/>
+  ${showAccentBar ? `<rect x="${rx}" y="1.5" width="${900 - rx * 2}" height="3" rx="1.5" fill="url(#${idBar})"/>` : ''}
+  <line x1="2" y1="40" x2="898" y2="40" stroke="${t.border}" stroke-width="1"/>
+  <polygon points="28,12 37,21 28,30 19,21" fill="${t.accent}" fill-opacity="0.2" stroke="${t.accent}" stroke-width="1.5"/>
+  <circle cx="28" cy="21" r="2.8" fill="${t.accent}"/>
+  <text x="48" y="25" font-family="${fonts.mono}" font-size="11.5" font-weight="700" fill="${t.text}">octokraft</text>
+  <rect x="122" y="11" width="${Math.max(106, fileName.length * 7 + 28)}" height="20" rx="6" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
+  <circle cx="134" cy="21" r="2.6" fill="${t.accentSecondary}"/>
+  <text x="144" y="24.5" font-family="${fonts.mono}" font-size="10.5" font-weight="600" fill="${t.textMuted}">${escapeXml(fileName)}</text>
+  <rect x="${880 - statusPillW}" y="11" width="${statusPillW}" height="20" rx="10" fill="${t.badgeBg}" stroke="${t.accent}" stroke-opacity="0.45" stroke-width="1"/>
+  <circle cx="${891 - statusPillW}" cy="21" r="3" fill="${t.accent}"${anim ? ` class="${idPulse}"` : ''}/>
+  <text x="${901 - statusPillW}" y="24.5" font-family="${fonts.mono}" font-size="9.5" font-weight="700" fill="${t.badgeText}">${escapeXml(statusText)}</text>
 
   ${visualPane}
 
-  <rect x="${yamlPaneX}" y="54" width="${yamlPaneW}" height="288" rx="8" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
+  <rect x="${yamlPaneX}" y="${paneY}" width="${yamlPaneW}" height="${paneH}" rx="10" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
   <line x1="${yamlPaneX}" y1="84" x2="${statusRight}" y2="84" stroke="${t.border}" stroke-width="1"/>
-  <text x="${yamlPaneX + 16}" y="73" font-family="${fonts.mono}" font-size="11" font-weight="700" fill="${t.syntax.keyword}">${escapeXml(fileName)}</text>
-  <text x="${statusRight - 14}" y="73" text-anchor="end" font-family="${fonts.mono}" font-size="10.5" fill="${t.textMuted}">yaml · readonly</text>
-  <text x="${yamlPaneX + 70}" y="102" font-family="${fonts.mono}" font-size="11.5" font-style="italic" fill="${t.syntax.comment}"># ${escapeXml(truncateText(block.greeting || 'Welcome to my GitHub profile', hideLeftPane ? 76 : 52))}</text>
+  <text x="${yamlPaneX + 16}" y="73" font-family="${fonts.mono}" font-size="11" font-weight="700" fill="${t.text}">${escapeXml(fileName)}</text>
+  <rect x="${yamlPaneX + 24 + fileName.length * 6.9}" y="62" width="44" height="16" rx="4" fill="${t.surfaceAlt}" stroke="${t.border}" stroke-width="0.8"/>
+  <text x="${yamlPaneX + 46 + fileName.length * 6.9}" y="73" text-anchor="middle" font-family="${fonts.mono}" font-size="8.6" font-weight="700" fill="${t.textMuted}">YAML</text>
+  <rect x="${statusRight - handleW - 12}" y="61" width="${handleW}" height="18" rx="9" fill="${t.accent}" fill-opacity="0.14" stroke="${t.accent}" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="${statusRight - handleW / 2 - 12}" y="73" text-anchor="middle" font-family="${fonts.mono}" font-size="9.8" font-weight="700" fill="${t.accent}">${escapeXml(handle)}</text>
   ${lineMarkup}
-  <text x="${yamlPaneX + 52}" y="${curY}" text-anchor="end" font-family="${fonts.mono}" font-size="12" fill="${t.textMuted}" opacity="0.5">${String(yamlRows.length + 1).padStart(2, ' ')}</text>
-  <rect x="${yamlPaneX + 70}" y="${curY - 11}" width="8" height="14" rx="1" fill="${t.accent}"${anim ? ` class="${idBlink}"` : ''}/>
+  ${
+    curY < footerTop - 6
+      ? `<text x="${yamlPaneX + 36}" y="${curY}" text-anchor="end" font-family="${fonts.mono}" font-size="9.5" fill="${t.textMuted}" opacity="0.4">${String(yamlRows.length + 1).padStart(2, '0')}</text>
+  <rect x="${yamlPaneX + 54}" y="${curY - 10}" width="6.5" height="12" rx="1" fill="${t.accent}"${anim ? ` class="${idBlink}"` : ''}/>`
+      : ''
+  }
 
-  <line x1="${yamlPaneX}" y1="308" x2="${statusRight}" y2="308" stroke="${t.border}" stroke-width="1"/>
-  <path d="M${yamlPaneX + 1} 309 H${statusRight - 1} V334 A7 7 0 0 1 ${statusRight - 8} 341 H${yamlPaneX + 8} A7 7 0 0 1 ${yamlPaneX + 1} 334 Z" fill="${t.surfaceAlt}"/>
-  <rect x="${yamlPaneX + 12}" y="315" width="66" height="20" rx="4" fill="${t.accent}"/>
-  <text x="${yamlPaneX + 45}" y="329" text-anchor="middle" font-family="${fonts.mono}" font-size="10.5" font-weight="800" fill="${t.bg}">NORMAL</text>
-  <text x="${yamlPaneX + 92}" y="329" font-family="${fonts.mono}" font-size="11.5" font-weight="600" fill="${t.text}">${escapeXml(fileName)}</text>
-  <text x="${statusRight - 16}" y="329" text-anchor="end" font-family="${fonts.mono}" font-size="11" fill="${t.textMuted}">${yamlRows.length}L · ${escapeXml(truncateText(block.statusBadge || 'online', 18))}</text>`
+  <line x1="${yamlPaneX}" y1="${footerTop}" x2="${statusRight}" y2="${footerTop}" stroke="${t.border}" stroke-width="1"/>
+  <path d="M${yamlPaneX + 1} ${footerTop + 1} H${statusRight - 1} V${paneY + paneH - 10} A9 9 0 0 1 ${statusRight - 10} ${paneY + paneH - 1} H${yamlPaneX + 10} A9 9 0 0 1 ${yamlPaneX + 1} ${paneY + paneH - 10} Z" fill="${t.surfaceAlt}"/>
+  <text x="${yamlPaneX + 14}" y="${footerTop + 18}" font-family="${fonts.mono}" font-size="9.2" font-weight="700" fill="${t.accent}">WORKSPACE</text>
+  <text x="${yamlPaneX + 82}" y="${footerTop + 18}" font-family="${fonts.mono}" font-size="9.2" fill="${t.textMuted}">UTF-8 · LF</text>
+  <text x="${statusRight - 14}" y="${footerTop + 18}" text-anchor="end" font-family="${fonts.mono}" font-size="9.2" fill="${t.textMuted}">${yamlRows.length} LINES · ${escapeXml(truncateText((block.location || 'REMOTE').toUpperCase(), 18))}</text>`
 
-  return svgDoc({ width: 900, height: 360, title: block.title, defs, style, body })
+  return svgDoc({ width: 900, height: canvasH, title: block.title, defs, style, body })
+}
+
+function renderArcadeCrt(block: HeroBlock, ctx: RenderContext, mode: ThemeMode): string {
+  const t = resolveHeroTokens(block, ctx, mode)
+  const fonts = pickFonts(ctx.theme.fontStyle)
+  const anim = ctx.theme.animations
+  const rx = Math.max(12, ctx.theme.radiusPx)
+  const showBorder = block.showBorder !== false
+  const showAccentBar = block.showAccentBar !== false
+  const visual = resolveEffectiveVisual(block, 'emblem')
+  const isLeft = block.visualPosition === 'left' && visual !== 'none'
+  const textX = isLeft ? (visual === 'code-card' ? 286 : 244) : 44
+  const maxPillRight = isLeft ? 856 : visual === 'none' ? 856 : 636
+
+  const idScan = defsId(block.id, mode, 'crt-scan')
+  const idCoin = defsId(block.id, mode, 'crt-coin')
+  const idFloat = defsId(block.id, mode, 'float')
+  const idPulse = defsId(block.id, mode, 'pulse')
+  const idBar = defsId(block.id, mode, 'crt-bar')
+
+  const slot = renderVisualSlot({
+    visual,
+    block,
+    ctx,
+    mode,
+    t,
+    mono: fonts.mono,
+    x: isLeft ? 44 : visual === 'code-card' ? 644 : 696,
+    y: 58,
+    size: 146,
+    cardWidth: 212,
+    cardHeight: 132,
+    anim,
+    floatClass: idFloat,
+    pulseClass: idPulse,
+  })
+
+  const tagline = renderTaglineMarkup({
+    block,
+    x: textX,
+    y: 162,
+    maxChars: visual === 'none' ? 72 : 50,
+    className: 'prompt',
+    prefix: '► ',
+    anim,
+    idBase: defsId(block.id, mode, 't'),
+  })
+
+  const pills = renderRolePills(
+    block.rolePills,
+    textX,
+    182,
+    maxPillRight,
+    t.accentSecondary,
+    t.badgeBg,
+    t.badgeText,
+    fonts.mono,
+  )
+
+  const defs = [
+    `<pattern id="${idScan}" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="2" fill="${mode === 'dark' ? '#ffffff' : '#000000'}" fill-opacity="0.045"/>
+    </pattern>`,
+    showAccentBar
+      ? `<linearGradient id="${idBar}" x1="0" y1="0" x2="900" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${t.accent}"/>
+      <stop offset="50%" stop-color="${t.accentSecondary}"/>
+      <stop offset="100%" stop-color="${t.accent}"/>
+    </linearGradient>`
+      : '',
+    slot.def,
+  ]
+    .filter(Boolean)
+    .join('\n    ')
+
+  const style = [
+    `.title { font: 800 38px ${fonts.mono}; fill: ${t.text}; letter-spacing: 0.02em; }`,
+    `.title-shadow { font: 800 38px ${fonts.mono}; fill: ${t.accent}; opacity: 0.45; letter-spacing: 0.02em; }`,
+    `.sub { font: 500 13.5px ${fonts.mono}; fill: ${t.textMuted}; }`,
+    `.prompt { font: 700 12.5px ${fonts.mono}; fill: ${t.accentSecondary}; }`,
+    anim
+      ? `@keyframes ${idCoin}-kf { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.25; } }
+@keyframes ${idFloat}-kf { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+@keyframes ${idPulse}-kf { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.${idCoin} { animation: ${idCoin}-kf 1.3s steps(1, end) infinite; }
+.${idFloat} { animation: ${idFloat}-kf 3.6s ease-in-out infinite; }
+.${idPulse} { animation: ${idPulse}-kf 2s ease-in-out infinite; }`
+      : '',
+    tagline.css,
+    slot.css,
+    reducedMotionCss(anim),
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  const score = String(
+    Math.max(1000, ctx.metrics.totalStars * 150 + ctx.metrics.publicRepos * 420),
+  ).padStart(6, '0')
+  const body = `  <rect x="1" y="1" width="898" height="234" rx="${rx}" fill="${t.bg}"${showBorder ? ` stroke="${t.accent}" stroke-opacity="0.6" stroke-width="2"` : ''}/>
+  <rect x="10" y="10" width="880" height="216" rx="${Math.max(8, rx - 4)}" fill="${t.surface}" stroke="${t.border}" stroke-width="1.5"/>
+  <rect x="10" y="10" width="880" height="216" rx="${Math.max(8, rx - 4)}" fill="url(#${idScan})"/>
+  ${showAccentBar ? `<rect x="10" y="10" width="880" height="4" rx="2" fill="url(#${idBar})"/>` : ''}
+  <text x="36" y="37" font-family="${fonts.mono}" font-size="11" font-weight="800" fill="${t.accent}">1UP · ${escapeXml(truncateText((block.statusBadge || 'PLAYER 1').toUpperCase(), 16))}</text>
+  <text x="450" y="37" text-anchor="middle" font-family="${fonts.mono}" font-size="11" font-weight="700" letter-spacing="0.12em" fill="${t.accentSecondary}"${anim ? ` class="${idCoin}"` : ''}>● INSERT COIN ●</text>
+  <text x="864" y="37" text-anchor="end" font-family="${fonts.mono}" font-size="11" font-weight="800" fill="${t.text}">HI-SCORE ${score}</text>
+  <line x1="28" y1="47" x2="872" y2="47" stroke="${t.border}" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="${textX + 2.5}" y="110" class="title-shadow">${escapeXml(truncateText(block.title.toUpperCase(), visual === 'none' ? 24 : 18))}</text>
+  <text x="${textX}" y="108" class="title">${escapeXml(truncateText(block.title.toUpperCase(), visual === 'none' ? 24 : 18))}</text>
+  <text x="${textX}" y="136" class="sub">${escapeXml(truncateText(block.subtitle || block.greeting || '', visual === 'none' ? 68 : 48))}</text>
+  ${tagline.markup}
+  ${pills}
+  ${slot.markup}`
+
+  return svgDoc({ width: 900, height: 236, title: block.title, defs, style, body })
+}
+
+function renderRpgCard(block: HeroBlock, ctx: RenderContext, mode: ThemeMode): string {
+  const t = resolveHeroTokens(block, ctx, mode)
+  const fonts = pickFonts(ctx.theme.fontStyle)
+  const anim = ctx.theme.animations
+  const rx = ctx.theme.radiusPx
+  const showBorder = block.showBorder !== false
+  const visual = resolveEffectiveVisual(block, 'emblem')
+  const isLeft = block.visualPosition !== 'right' && visual !== 'none'
+  const textX = isLeft ? (visual === 'code-card' ? 284 : 238) : 40
+  const barW = visual === 'none' ? 460 : 280
+
+  const idBar = defsId(block.id, mode, 'rpg-bar')
+  const idPulse = defsId(block.id, mode, 'pulse')
+  const idFloat = defsId(block.id, mode, 'float')
+
+  const slot = renderVisualSlot({
+    visual,
+    block,
+    ctx,
+    mode,
+    t,
+    mono: fonts.mono,
+    x: isLeft ? 38 : visual === 'code-card' ? 650 : 706,
+    y: 44,
+    size: 152,
+    cardWidth: 212,
+    cardHeight: 132,
+    anim,
+    floatClass: idFloat,
+    pulseClass: idPulse,
+  })
+
+  const stats = [
+    { label: 'HP', value: 98, color: '#ef4444' },
+    { label: 'MP', value: 86, color: t.accentSecondary },
+    { label: 'XP', value: 92, color: t.accent },
+  ]
+  const bars = stats
+    .map((s, idx) => {
+      const y = 132 + idx * 24
+      const fillW = Math.round((barW * s.value) / 100)
+      return `<text x="${textX}" y="${y + 10}" font-family="${fonts.mono}" font-size="10" font-weight="800" fill="${t.textMuted}">${s.label}</text>
+  <rect x="${textX + 26}" y="${y + 1}" width="${barW}" height="10" rx="5" fill="${t.surfaceAlt}" stroke="${t.border}" stroke-width="0.9"/>
+  <rect x="${textX + 26}" y="${y + 1}" width="${fillW}" height="10" rx="5" fill="${s.color}"/>
+  <text x="${textX + 34 + barW}" y="${y + 10}" font-family="${fonts.mono}" font-size="9.5" font-weight="700" fill="${t.text}">${s.value}%</text>`
+    })
+    .join('\n  ')
+
+  const defs = [
+    `<linearGradient id="${idBar}" x1="0" y1="0" x2="900" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${t.bg}"/>
+      <stop offset="100%" stop-color="${t.bgAlt}"/>
+    </linearGradient>`,
+    slot.def,
+  ]
+    .filter(Boolean)
+    .join('\n    ')
+
+  const style = [
+    `.title { font: 800 34px ${fonts.heading}; fill: ${t.text}; }`,
+    `.sub { font: 500 13px ${fonts.body}; fill: ${t.textMuted}; }`,
+    anim
+      ? `@keyframes ${idFloat}-kf { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+@keyframes ${idPulse}-kf { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.${idFloat} { animation: ${idFloat}-kf 4s ease-in-out infinite; }
+.${idPulse} { animation: ${idPulse}-kf 2s ease-in-out infinite; }`
+      : '',
+    slot.css,
+    reducedMotionCss(anim),
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  const level = Math.min(99, Math.max(12, Math.floor(ctx.metrics.publicRepos * 1.4 + 24)))
+  const body = `  <rect x="1" y="1" width="898" height="238" rx="${rx}" fill="url(#${idBar})"${showBorder ? ` stroke="${t.accentSecondary}" stroke-opacity="0.55" stroke-width="1.8"` : ''}/>
+  <rect x="14" y="14" width="872" height="212" rx="${Math.max(8, rx - 3)}" fill="${t.surface}" fill-opacity="0.88" stroke="${t.border}" stroke-width="1"/>
+  <rect x="${textX}" y="34" width="144" height="20" rx="6" fill="${t.badgeBg}" stroke="${t.accent}" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="${textX + 72}" y="47.5" text-anchor="middle" font-family="${fonts.mono}" font-size="9.5" font-weight="800" fill="${t.badgeText}">LVL ${level} · ${escapeXml(truncateText((block.statusBadge || 'HERO').toUpperCase(), 12))}</text>
+  <text x="${textX}" y="92" class="title">${escapeXml(truncateText(block.title, visual === 'none' ? 28 : 22))}</text>
+  <text x="${textX}" y="114" class="sub">${escapeXml(truncateText(block.subtitle || block.greeting || '', visual === 'none' ? 74 : 52))}</text>
+  ${bars}
+  <text x="${textX}" y="210" font-family="${fonts.mono}" font-size="10.5" font-weight="600" fill="${t.accent}">${escapeXml(truncateText(block.taglines[0] || block.rolePills.join(' · ') || 'Ready for the next quest', 56))}</text>
+  ${slot.markup}`
+
+  return svgDoc({ width: 900, height: 240, title: block.title, defs, style, body })
 }
 
 export function renderHero(block: HeroBlock, ctx: RenderContext): RenderedAsset[] {
@@ -1202,22 +1499,30 @@ export function renderHero(block: HeroBlock, ctx: RenderContext): RenderedAsset[
         return renderVimSplit(block, ctx, mode)
       case 'spotlight-glass':
         return renderSpotlightGlass(block, ctx, mode)
+      case 'arcade-crt':
+        return renderArcadeCrt(block, ctx, mode)
+      case 'rpg-card':
+        return renderRpgCard(block, ctx, mode)
       default:
         return renderTerminalDev(block, ctx, mode)
     }
   }
   const height =
     block.variant === 'vim-split'
-      ? 360
-      : block.variant === 'bento-cover' || block.variant === 'spotlight-glass'
-        ? 240
-        : block.variant === 'aurora-wave'
-          ? 230
-          : block.variant === 'cyber-grid'
-            ? 220
-            : block.variant === 'minimal-swiss'
-              ? 200
-              : 210
+      ? 408
+      : block.variant === 'arcade-crt'
+        ? 236
+        : block.variant === 'bento-cover' ||
+            block.variant === 'spotlight-glass' ||
+            block.variant === 'rpg-card'
+          ? 240
+          : block.variant === 'aurora-wave'
+            ? 230
+            : block.variant === 'cyber-grid'
+              ? 220
+              : block.variant === 'minimal-swiss'
+                ? 200
+                : 210
 
   return [
     {

@@ -1,4 +1,5 @@
 import type { ProfileConfig } from '../schema/config.js'
+import { buildHdPortraitPreset } from '../svg/stipple.js'
 
 export interface StarterTemplate {
   id: string
@@ -653,7 +654,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'devops-cloud',
     name: 'DevOps & Cloud Engineer',
-    tagline: 'City-Pop Vim Split hero, typing tagline, YAML tech tree & dual skill radars',
+    tagline: 'Tokyo Night Studio Split hero, stipple morph, YAML tech tree & dual skill radars',
     config: {
       schemaVersion: 1,
       meta: {
@@ -663,7 +664,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
         readmePath: 'README.md',
       },
       theme: {
-        preset: 'city-pop',
+        preset: 'tokyo-night',
         radius: 'rounded',
         animations: true,
         fontStyle: 'mono',
@@ -675,53 +676,33 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
           type: 'hero',
           enabled: true,
           variant: 'vim-split',
-          greeting: 'profile.yml — infrastructure, containers & coffee',
-          title: 'Dylan — DevOps',
-          subtitle: 'Cloud Native, IaC & Observability',
-          taglines: ['Infrastructure as Code · CI/CD · Kubernetes'],
+          windowTitle: 'spec.yaml',
+          greeting: 'Cloud Native · IaC · Zero-Downtime Systems',
+          title: 'Dylan — Platform',
+          subtitle: 'Cloud Native, IaC & Reliability',
+          taglines: ['Cloud Native · IaC · Zero-Downtime Systems'],
           rolePills: ['DevOps', 'Cloud', 'IaC', 'SRE'],
-          statusBadge: 'online',
+          statusBadge: 'active',
           location: 'UTC-6',
           portrait: {
-            size: 32,
-            algorithm: 'bayer',
-            pixels: Array.from({ length: 32 }, (_, y) =>
-              Array.from({ length: 32 }, (_, x) => {
-                const dx = x - 15.5
-                const dy = y - 13
-                const dist = Math.hypot(dx, dy)
-                const bayer = ((x & 1) * 2 + (y & 1) * 3) % 4
-                if (y < 21 && dist < 8.5) {
-                  return y % 3 === 1 && y > 10 ? '2' : '3'
-                }
-                if (y < 20) {
-                  if ((x * 7 + y * 13) % 41 === 0) return '2'
-                  return y + bayer > 19 ? '1' : '0'
-                }
-                if (y === 20) return '2'
-                const wave = Math.sin(x * 0.55 + y * 0.9)
-                if (y >= 21 && y <= 24) {
-                  if (Math.abs(dx) < 8 - (y - 21) && (x + y) % 2 === 0) return '3'
-                  return wave > 0.35 ? '2' : '1'
-                }
-                const colTower =
-                  (x >= 1 && x <= 4 && y >= 17) ||
-                  (x >= 6 && x <= 9 && y >= 19) ||
-                  (x >= 22 && x <= 25 && y >= 18) ||
-                  (x >= 27 && x <= 30 && y >= 15)
-                if (colTower && y >= 25) return '0'
-                return (y + (x & 1)) % 3 === 0 ? '2' : '1'
-              }).join(''),
-            ).join(''),
+            ...buildHdPortraitPreset('linux', 256),
+            morphLogos: ['kubernetes', 'docker', 'terraform'],
           },
           yamlLines: [
-            { key: 'name', value: 'Dylan (ImSyrp)' },
-            { key: 'role', value: 'DevOps & Systems Engineer' },
-            { key: 'focus', value: 'IaC · Containers · Observability' },
+            { key: 'workspace', value: '' },
+            { key: 'handle', value: 'Dylan (ImSyrp)' },
+            { key: 'role', value: 'Platform & Systems Engineer' },
+            { key: 'mission', value: 'Zero-Downtime Automation' },
+            { key: 'pipeline', value: 'Terraform · Helm · GitHub Actions' },
+            { key: 'stack', value: '' },
             { key: 'cloud', value: 'AWS · Azure · Cloudflare' },
-            { key: 'iac', value: 'Terraform · Ansible · GitHub Actions' },
-            { key: 'runtime', value: 'Kubernetes · Docker · Linux' },
-            { key: 'vibes', value: 'Coffee · Retro · Synthwave · OSS' },
+            { key: 'containers', value: 'Kubernetes · Docker · Linux' },
+            { key: 'iac', value: 'Terraform · Ansible' },
+            { key: 'observability', value: 'Prometheus · Grafana · Sentry' },
+            { key: 'automation', value: 'Go · Python · TypeScript · Bash' },
+            { key: 'contact', value: '' },
+            { key: 'github', value: 'ImSyrp' },
+            { key: 'timezone', value: 'UTC-6' },
           ],
         },
         {
@@ -825,6 +806,142 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
           style: 'pill',
           links: DEFAULT_SOCIALS,
           footerNote: 'Ship calmly, automate everything, monitor what matters.',
+        },
+      ],
+    },
+  },
+  {
+    id: 'retro-gamer',
+    name: 'Retro Gamer & Indie Dev',
+    tagline: 'Arcade CRT hero, achievements shelf, cassette deck & RPG quest log',
+    config: {
+      schemaVersion: 1,
+      meta: {
+        username: 'ImSyrp',
+        displayName: 'Dylan',
+        assetsDir: 'assets',
+        readmePath: 'README.md',
+      },
+      theme: {
+        preset: 'arcade-neon',
+        radius: 'rounded',
+        animations: true,
+        fontStyle: 'mono',
+      },
+      customEmblems: {},
+      blocks: [
+        {
+          id: 'hero-main',
+          type: 'hero',
+          enabled: true,
+          variant: 'arcade-crt',
+          greeting: 'PRESS START',
+          title: 'Dylan',
+          subtitle: 'Indie Dev · Pixel Artist · Open Source Builder',
+          taglines: ['Building crisp tools & nostalgic experiences'],
+          rolePills: ['Indie Dev', 'Pixel Art', 'TypeScript', 'Rust'],
+          statusBadge: 'PLAYER 1',
+          location: 'ARCADE',
+          emblemId: 'gamepad',
+          emblemStyle: 'clean',
+          emblemPalette: 'cyber-neon',
+          emblemVariant: 'classic',
+        },
+        {
+          id: 'div-ach',
+          type: 'divider',
+          enabled: true,
+          variant: 'cli-command',
+          label: 'cat achievements.log',
+          icon: 'gamepad',
+        },
+        {
+          id: 'ach-main',
+          type: 'achievements',
+          enabled: true,
+          heading: 'TROPHY SHELF',
+          style: 'trophy-grid',
+          items: [
+            {
+              title: 'Open Source Creator',
+              subtitle: 'Shipped Octokraft with zero external APIs',
+              tier: 'platinum',
+              icon: 'crown',
+              progress: 100,
+            },
+            {
+              title: 'Zero-API Architect',
+              subtitle: 'Pure SVG animations native on GitHub',
+              tier: 'gold',
+              icon: 'shield',
+              progress: 100,
+            },
+            {
+              title: 'Night Owl Shipper',
+              subtitle: 'Clean refactors & late-night builds',
+              tier: 'gold',
+              icon: 'flame',
+              progress: 100,
+            },
+            {
+              title: '1k Commit Streak',
+              subtitle: 'Steady daily open-source momentum',
+              tier: 'silver',
+              icon: 'star',
+              progress: 78,
+            },
+          ],
+        },
+        {
+          id: 'deck-main',
+          type: 'music-player',
+          enabled: true,
+          deckStyle: 'cassette',
+          trackTitle: 'Synthwave Coding Session',
+          artist: 'Octokraft FM',
+          album: '8-Bit Dreams',
+          bpmLabel: '118 BPM · STEREO',
+          duration: '03:48',
+          elapsedPercent: 64,
+        },
+        {
+          id: 'quest-main',
+          type: 'quest-log',
+          enabled: true,
+          heading: 'PLAYER QUEST LOG',
+          seasonLabel: 'SEASON 2026',
+          fields: {
+            class: 'Indie Systems Builder',
+            mainQuest: 'Craft playful, zero-bloat dev tools',
+            sideQuest: 'Master shaders & pixel aesthetics',
+            focus: 'Game Feel · Performance · Open Source',
+          },
+          skills: [
+            { label: 'Core Engineering', percent: 94 },
+            { label: 'Pixel & SVG Craft', percent: 88 },
+            { label: 'Retro Tooling', percent: 85 },
+          ],
+        },
+        {
+          id: 'stack-main',
+          type: 'tech-stack',
+          enabled: true,
+          style: 'glow-card',
+          layout: 'board',
+          groups: [
+            {
+              title: 'Loadout',
+              icons: ['typescript', 'rust', 'go', 'react', 'docker', 'git', 'linux'],
+            },
+          ],
+        },
+        {
+          id: 'social-main',
+          type: 'social-dock',
+          enabled: true,
+          style: 'terminal-tag',
+          links: DEFAULT_SOCIALS,
+          footerNote: 'GG WP — thanks for visiting my profile.',
         },
       ],
     },

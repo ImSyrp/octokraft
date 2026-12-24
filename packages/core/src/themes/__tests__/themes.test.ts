@@ -3,9 +3,14 @@ import { THEME_PRESET_IDS, THEME_PRESETS } from '../presets.js'
 import { relativeLuminance, resolveTheme } from '../resolve.js'
 
 describe('themes', () => {
-  it('defines all 9 dual-mode presets with dark and light tokens', () => {
-    expect(THEME_PRESET_IDS).toHaveLength(9)
+  it('defines all 14 dual-mode presets with dark and light tokens', () => {
+    expect(THEME_PRESET_IDS).toHaveLength(14)
     expect(THEME_PRESET_IDS).toContain('city-pop')
+    expect(THEME_PRESET_IDS).toContain('gameboy-dmg')
+    expect(THEME_PRESET_IDS).toContain('arcade-neon')
+    expect(THEME_PRESET_IDS).toContain('cyberpunk-gold')
+    expect(THEME_PRESET_IDS).toContain('gruvbox-retro')
+    expect(THEME_PRESET_IDS).toContain('sakura-zen')
     for (const id of THEME_PRESET_IDS) {
       const preset = THEME_PRESETS[id]
       expect(preset.dark.bg).toMatch(/^#[0-9a-f]{6}$/i)

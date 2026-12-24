@@ -33,6 +33,17 @@ const safeReadmePathSchema = z
     'Must be a safe relative .md file path',
   )
 
+export const EMBLEM_STYLES = ['clean', 'pixel-8bit', 'mosaic'] as const
+export const EMBLEM_PALETTE_IDS = [
+  'classic',
+  'theme',
+  'cyber-neon',
+  'sunset-fire',
+  'emerald-matrix',
+  'mono-ice',
+] as const
+export const EMBLEM_VARIANTS = ['classic', 'alt'] as const
+
 export const customEmblemSchema = z
   .object({
     name: z.string().min(1).max(40),
@@ -44,6 +55,8 @@ export const customEmblemSchema = z
       ),
     grid: z.array(z.string().length(16)).length(16),
     effect: z.enum(['none', 'glow', 'twinkle', 'float']).default('none'),
+    renderStyle: z.enum(['pixel-8bit', 'mosaic', 'smooth']).optional(),
+    baseBuiltin: z.string().max(32).optional(),
   })
   .superRefine((emblem, ctx) => {
     for (let r = 0; r < emblem.grid.length; r++) {
@@ -75,14 +88,65 @@ const baseBlockSchema = z.object({
   enabled: z.boolean(),
 })
 
-export const ditherPortraitSchema = z.object({
-  size: z.literal(32),
-  pixels: z
-    .string()
-    .length(1024)
-    .regex(/^[0-3]+$/, 'Pixels must contain 1024 digits in range 0-3'),
-  algorithm: z.enum(['atkinson', 'bayer', 'posterize']).default('atkinson'),
+export const PORTRAIT_SIZES = [8, 16, 32, 64, 128, 180, 256] as const
+export const MORPH_LOGO_IDS = [
+  'linux',
+  'kubernetes',
+  'docker',
+  'github',
+  'rust',
+  'terraform',
+  'python',
+  'react',
+] as const
+
+export const customMorphLogoSchema = z.object({
+  name: z.string().min(1).max(28),
+  size: z.literal(128),
+  packedBits: z.string().min(16).max(3600),
 })
+
+export const ditherPortraitSchema = z
+  .object({
+    size: z.union([
+      z.literal(8),
+      z.literal(16),
+      z.literal(32),
+      z.literal(64),
+      z.literal(128),
+      z.literal(180),
+      z.literal(256),
+    ]),
+    bitDepth: z.enum(['1bit', '2bit']).optional(),
+    pixels: z
+      .string()
+      .regex(/^[0-3]+$/, 'Pixels must contain digits in range 0-3')
+      .optional(),
+    packedBits: z.string().min(4).max(24000).optional(),
+    algorithm: z
+      .enum(['floyd-steinberg', 'atkinson', 'bayer', 'posterize'])
+      .default('floyd-steinberg'),
+    morphLogos: z.array(z.enum(MORPH_LOGO_IDS)).max(3).optional(),
+    customMorphLogo: customMorphLogoSchema.optional(),
+    morphShuffle: z.boolean().optional(),
+    morphSeed: z.number().int().min(0).max(999999).optional(),
+  })
+  .superRefine((portrait, ctx) => {
+    if (!portrait.pixels && !portrait.packedBits) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['packedBits'],
+        message: 'Portrait requires either pixels or packedBits',
+      })
+    }
+    if (portrait.pixels && portrait.pixels.length !== portrait.size * portrait.size) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['pixels'],
+        message: `Pixels length must equal ${portrait.size * portrait.size}`,
+      })
+    }
+  })
 
 export const heroBlockSchema = baseBlockSchema.extend({
   type: z.literal('hero'),
@@ -94,6 +158,8 @@ export const heroBlockSchema = baseBlockSchema.extend({
     'bento-cover',
     'vim-split',
     'spotlight-glass',
+    'arcade-crt',
+    'rpg-card',
   ]),
   greeting: z.string().max(60),
   title: z.string().min(1).max(48),
@@ -103,6 +169,9 @@ export const heroBlockSchema = baseBlockSchema.extend({
   statusBadge: z.string().max(32),
   location: z.string().max(40),
   emblemId: z.string().max(60).optional(),
+  emblemStyle: z.enum(EMBLEM_STYLES).optional(),
+  emblemPalette: z.enum(EMBLEM_PALETTE_IDS).optional(),
+  emblemVariant: z.enum(EMBLEM_VARIANTS).optional(),
   portrait: ditherPortraitSchema.optional(),
   pattern: z.enum(['auto', 'dots', 'grid', 'diagonal', 'none']).optional(),
   visualMode: z.enum(['auto', 'emblem', 'portrait', 'code-card', 'none']).optional(),
@@ -111,6 +180,7 @@ export const heroBlockSchema = baseBlockSchema.extend({
   secondaryOverride: hexColorSchema.optional(),
   showGlow: z.boolean().optional(),
   showBorder: z.boolean().optional(),
+  showAccentBar: z.boolean().optional(),
   windowTitle: z.string().max(48).optional(),
   yamlLines: z
     .array(
@@ -119,7 +189,7 @@ export const heroBlockSchema = baseBlockSchema.extend({
         value: z.string().max(64),
       }),
     )
-    .max(10)
+    .max(18)
     .optional(),
 })
 
@@ -156,6 +226,9 @@ export const skillRadarBlockSchema = baseBlockSchema.extend({
 export const emblemBlockSchema = baseBlockSchema.extend({
   type: z.literal('emblem'),
   emblemId: z.string().min(1).max(60),
+  emblemStyle: z.enum(EMBLEM_STYLES).optional(),
+  emblemPalette: z.enum(EMBLEM_PALETTE_IDS).optional(),
+  emblemVariant: z.enum(EMBLEM_VARIANTS).optional(),
   caption: z.string().max(80),
   subcaption: z.string().max(100),
 })
@@ -164,6 +237,9 @@ export const neofetchBlockSchema = baseBlockSchema.extend({
   type: z.literal('neofetch'),
   windowTitle: z.string().max(60),
   emblemId: z.string().max(60).optional(),
+  emblemStyle: z.enum(EMBLEM_STYLES).optional(),
+  emblemPalette: z.enum(EMBLEM_PALETTE_IDS).optional(),
+  emblemVariant: z.enum(EMBLEM_VARIANTS).optional(),
   prompt: z.string().max(60),
   entries: z
     .array(
@@ -309,6 +385,32 @@ export const socialDockBlockSchema = baseBlockSchema.extend({
   footerNote: z.string().max(140),
 })
 
+export const achievementItemSchema = z.object({
+  title: z.string().min(1).max(32),
+  subtitle: z.string().max(44),
+  tier: z.enum(['platinum', 'gold', 'silver', 'bronze']),
+  icon: z.enum(['trophy', 'star', 'flame', 'shield', 'code', 'crown']),
+  progress: z.number().min(0).max(100),
+})
+
+export const achievementsBlockSchema = baseBlockSchema.extend({
+  type: z.literal('achievements'),
+  heading: z.string().max(48),
+  style: z.enum(['trophy-grid', 'medal-row']).default('trophy-grid'),
+  items: z.array(achievementItemSchema).min(2).max(6),
+})
+
+export const musicPlayerBlockSchema = baseBlockSchema.extend({
+  type: z.literal('music-player'),
+  deckStyle: z.enum(['cassette', 'vinyl', 'winamp']).default('cassette'),
+  trackTitle: z.string().min(1).max(48),
+  artist: z.string().max(44),
+  album: z.string().max(44),
+  bpmLabel: z.string().max(28),
+  duration: z.string().max(12),
+  elapsedPercent: z.number().min(0).max(100).default(64),
+})
+
 export const profileBlockSchema = z.discriminatedUnion('type', [
   heroBlockSchema,
   typingBannerBlockSchema,
@@ -319,6 +421,8 @@ export const profileBlockSchema = z.discriminatedUnion('type', [
   skillRadarBlockSchema,
   featuredProjectsBlockSchema,
   nowTimelineBlockSchema,
+  achievementsBlockSchema,
+  musicPlayerBlockSchema,
   dividerBlockSchema,
   techStackBlockSchema,
   githubStatsBlockSchema,
@@ -357,6 +461,12 @@ export const profileConfigSchema = z
     }
   })
 
+export type EmblemStyle = (typeof EMBLEM_STYLES)[number]
+export type EmblemPaletteId = (typeof EMBLEM_PALETTE_IDS)[number]
+export type EmblemVariant = (typeof EMBLEM_VARIANTS)[number]
+export type PortraitSize = (typeof PORTRAIT_SIZES)[number]
+export type MorphLogoId = (typeof MORPH_LOGO_IDS)[number]
+export type CustomMorphLogo = z.infer<typeof customMorphLogoSchema>
 export type CustomEmblem = z.infer<typeof customEmblemSchema>
 export type DitherPortrait = z.infer<typeof ditherPortraitSchema>
 export type ThemeConfig = z.infer<typeof themeConfigSchema>
@@ -376,6 +486,9 @@ export type TechStackBlock = z.infer<typeof techStackBlockSchema>
 export type GitHubStatsBlock = z.infer<typeof githubStatsBlockSchema>
 export type StreakSnakeBlock = z.infer<typeof streakSnakeBlockSchema>
 export type SocialDockBlock = z.infer<typeof socialDockBlockSchema>
+export type AchievementItem = z.infer<typeof achievementItemSchema>
+export type AchievementsBlock = z.infer<typeof achievementsBlockSchema>
+export type MusicPlayerBlock = z.infer<typeof musicPlayerBlockSchema>
 export type ProfileBlock = z.infer<typeof profileBlockSchema>
 export type ProfileMeta = z.infer<typeof profileMetaSchema>
 export type ProfileConfig = z.infer<typeof profileConfigSchema>

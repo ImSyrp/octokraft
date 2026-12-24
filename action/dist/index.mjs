@@ -111,175 +111,1074 @@ ${style.trim()}
 }
 
 // ../packages/core/src/emblems/index.ts
-var VOLCANO_GRID = [
-  "................",
-  "................",
-  ".......L........",
-  "......LlL.......",
-  ".....MlLLlM.....",
-  "....MMmllmMM....",
-  "...MMmmMlmmMM...",
-  "...MMmMMlMmMM...",
-  "..MMmmMMlMMmMM..",
-  "..MMMmMMllMmMMM.",
-  ".MMmmMMMMlMMmMM.",
-  ".MMMMmMMMMlMMMM.",
-  "MMMMMMMMMMMMMMMM",
-  "gggggggggggggggg"
+var BUILTIN_EMBLEM_IDS = [
+  "volcano",
+  "pc-rgb",
+  "rocket",
+  "coffee",
+  "terminal-cat",
+  "globe",
+  "heart",
+  "gamepad",
+  "arcade-mob",
+  "rpg-crest",
+  "synth-tape"
 ];
-function renderVolcano(ctx) {
-  const { tokens, mode, blockId, animations } = ctx;
-  const px = 8;
-  const ox = 16;
-  const oy = 18;
-  const p = mode === "dark" ? {
-    box: "#111015",
-    stars: "#fef08a",
-    M: "#3f3632",
-    m: "#5c4b43",
-    L: "#fbbf24",
-    l: "#f97316",
-    g: "#166534",
-    smoke: "#a8a29e"
-  } : {
-    box: "#f8fafc",
-    stars: "#f59e0b",
-    M: "#57534e",
-    m: "#78716c",
-    L: "#f59e0b",
-    l: "#ea580c",
-    g: "#15803d",
-    smoke: "#94a3b8"
-  };
-  const cls = (name) => animations ? ` class="${defsId(blockId, mode, name)}"` : "";
-  const cells = [];
-  VOLCANO_GRID.forEach((line, row) => {
-    for (let col = 0; col < line.length; col++) {
-      const key = line[col] ?? ".";
-      if (key === ".") continue;
-      const color = p[key] ?? "#71717a";
-      const attr = key === "L" || key === "l" ? cls("lava") : "";
-      cells.push(
-        `<rect x="${ox + col * px}" y="${oy + row * px}" width="${px}" height="${px}" fill="${color}"${attr}/>`
-      );
+function getOverridePalette(paletteId, tokens) {
+  switch (paletteId) {
+    case void 0:
+    case "classic":
+      return null;
+    case "theme":
+      return {
+        a: tokens.bg,
+        b: tokens.textMuted,
+        c: tokens.accent,
+        d: tokens.accentSecondary,
+        e: tokens.text,
+        f: tokens.border
+      };
+    case "cyber-neon":
+      return {
+        a: "#1e1b4b",
+        b: "#6366f1",
+        c: "#22d3ee",
+        d: "#e879f9",
+        e: "#fde047",
+        f: "#f8fafc"
+      };
+    case "sunset-fire":
+      return {
+        a: "#451a03",
+        b: "#b45309",
+        c: "#fbbf24",
+        d: "#f97316",
+        e: "#f43f5e",
+        f: "#fef3c7"
+      };
+    case "emerald-matrix":
+      return {
+        a: "#052e16",
+        b: "#047857",
+        c: "#4ade80",
+        d: "#10b981",
+        e: "#a7f3d0",
+        f: "#ecfdf5"
+      };
+    case "mono-ice":
+      return {
+        a: "#0f172a",
+        b: "#475569",
+        c: "#94a3b8",
+        d: "#38bdf8",
+        e: "#e2e8f0",
+        f: "#f8fafc"
+      };
+  }
+}
+function createColorPicker(paletteId, tokens) {
+  const override = getOverridePalette(paletteId, tokens);
+  return (classicHex, role) => {
+    if (!override) return classicHex;
+    switch (role) {
+      case "dark":
+        return override.a;
+      case "secondary":
+        return override.b;
+      case "primary":
+        return override.c;
+      case "accent":
+        return override.d;
+      case "warm":
+        return override.e;
+      case "light":
+        return override.f;
     }
-  });
-  const stars = [
-    [1, 1],
-    [13, 0],
-    [3, 3],
-    [14, 4]
-  ].map(
-    ([c, r]) => `<rect x="${ox + (c ?? 0) * px + 2}" y="${oy + (r ?? 0) * px + 2}" width="4" height="4" fill="${p.stars}"${cls("star")}/>`
-  ).join("\n    ");
-  const smoke = [
-    [7, 1, "smokeA"],
-    [8, 0, "smokeB"],
-    [6, 0, "smokeC"]
-  ].map(
-    ([c, r, name]) => `<rect x="${ox + Number(c) * px}" y="${oy + Number(r) * px}" width="${px}" height="${px}" fill="${p.smoke}"${cls(String(name))}/>`
-  ).join("\n    ");
-  const idLava = defsId(blockId, mode, "lava");
-  const idSmokeA = defsId(blockId, mode, "smokeA");
-  const idSmokeB = defsId(blockId, mode, "smokeB");
-  const idSmokeC = defsId(blockId, mode, "smokeC");
-  const idStar = defsId(blockId, mode, "star");
-  const css = animations ? `@keyframes ${idLava}-kf { 0%, 100% { opacity: 1; } 50% { opacity: 0.58; } }
-@keyframes ${idSmokeA}-kf { 0% { transform: translateY(8px); opacity: 0; } 30% { opacity: 0.78; } 100% { transform: translateY(-10px); opacity: 0; } }
-@keyframes ${idStar}-kf { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
-.${idLava} { animation: ${idLava}-kf 1.6s steps(2, end) infinite; }
-.${idSmokeA} { animation: ${idSmokeA}-kf 2.6s steps(5, end) infinite; }
-.${idSmokeB} { animation: ${idSmokeA}-kf 2.6s steps(5, end) infinite 0.9s; }
-.${idSmokeC} { animation: ${idSmokeA}-kf 2.6s steps(5, end) infinite 1.7s; }
-.${idStar} { animation: ${idStar}-kf 2.2s steps(2, end) infinite; }` : "";
+  };
+}
+function remapPixelPalette(emblem, paletteId, tokens) {
+  if (!paletteId || paletteId === "classic" || !tokens) return emblem;
+  const override = getOverridePalette(paletteId, tokens);
+  if (!override) return emblem;
+  const nextPalette = {};
+  const keys = Object.keys(emblem.palette);
+  const slots = [override.a, override.b, override.c, override.d, override.e, override.f];
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    if (!k) continue;
+    nextPalette[k] = override[k] ?? slots[i] ?? "#4ade80";
+  }
+  return { ...emblem, palette: nextPalette };
+}
+var BUILTIN_PIXEL_EMBLEMS = {
+  volcano: {
+    name: "Volcano",
+    palette: {
+      a: "#292524",
+      b: "#57534e",
+      c: "#fde047",
+      d: "#f97316",
+      e: "#15803d",
+      f: "#a8a29e"
+    },
+    grid: [
+      "......ff..f.....",
+      ".....fffff......",
+      ".......f...c....",
+      "......ccc.......",
+      ".....cdddc......",
+      "....bcddccb.....",
+      "...abbdcbaba....",
+      "...abaddabaa....",
+      "..abbbddabbaa...",
+      "..aabaddbbaba...",
+      ".aabbaadabbbba..",
+      ".aaabaaddabaaa..",
+      "aaabbaaaadaabaaa",
+      "eeeeeaaaadbeeeee",
+      "eeeeeeeeeeeeeeee",
+      "................"
+    ],
+    effect: "glow",
+    renderStyle: "pixel-8bit",
+    baseBuiltin: "volcano"
+  },
+  "pc-rgb": {
+    name: "PC RGB",
+    palette: {
+      a: "#0f172a",
+      b: "#64748b",
+      c: "#4ade80",
+      d: "#38bdf8",
+      e: "#c084fc",
+      f: "#f4f4f5"
+    },
+    grid: [
+      "................",
+      ".bbbbbbbbbbbbbb.",
+      ".baaaaaaaaaaaab.",
+      ".ba.ccc..dd..ab.",
+      ".ba.ee.ccccc.ab.",
+      ".ba.dddd.ee..ab.",
+      ".ba.cc.dd.f..ab.",
+      ".ba.eeeeee...ab.",
+      ".baaaaaaaaaaaab.",
+      ".bbbbbbbbbbbbbb.",
+      "......bbbb......",
+      "....bbbbbbbb....",
+      ".bbbbbbbbbbbbbb.",
+      ".bfcfdfdcfefdfb.",
+      "..cccccccccccc..",
+      "................"
+    ],
+    effect: "glow",
+    renderStyle: "mosaic",
+    baseBuiltin: "pc-rgb"
+  },
+  rocket: {
+    name: "Rocket",
+    palette: {
+      a: "#f8fafc",
+      b: "#cbd5e1",
+      c: "#f43f5e",
+      d: "#38bdf8",
+      e: "#fbbf24",
+      f: "#f97316"
+    },
+    grid: [
+      ".......cc.......",
+      "......cccc......",
+      ".....cccccc.....",
+      ".....caaaab.....",
+      "....caaaaabb....",
+      "....aaaddabb....",
+      "....aadffdab....",
+      "....aaaddabb....",
+      "....aaaaaabb....",
+      "...ccaaaaabcc...",
+      "..cc.aaaaab.cc..",
+      "..c..bbbbbb..c..",
+      "......feef......",
+      "......fddf......",
+      ".......ee.......",
+      "................"
+    ],
+    effect: "float",
+    renderStyle: "mosaic",
+    baseBuiltin: "rocket"
+  },
+  coffee: {
+    name: "Coffee",
+    palette: {
+      a: "#f8fafc",
+      b: "#cbd5e1",
+      c: "#92400e",
+      d: "#d97706",
+      e: "#e2e8f0",
+      f: "#475569"
+    },
+    grid: [
+      "................",
+      ".....e...e......",
+      "....e...e...e...",
+      ".....e...e.e....",
+      "................",
+      "..aaaaaaaaaaa...",
+      "..acccccccdaa...",
+      "..aaaaaaaabbaaa.",
+      "..aaaaaaaabba.a.",
+      "..aaaadddaabba..",
+      "..aaaaaaaabbaaa.",
+      "..abbbbbbbbbb...",
+      "................",
+      ".ffffffffffffff.",
+      "..ffffffffffff..",
+      "................"
+    ],
+    effect: "float",
+    renderStyle: "mosaic",
+    baseBuiltin: "coffee"
+  },
+  "terminal-cat": {
+    name: "Terminal Cat",
+    palette: {
+      a: "#18181b",
+      b: "#4ade80",
+      c: "#f472b6",
+      d: "#38bdf8",
+      e: "#f4f4f5",
+      f: "#27272a"
+    },
+    grid: [
+      "................",
+      "..bb........bb..",
+      "..bcb......bcb..",
+      "..bccb....bccb..",
+      "..baabbbbbbaab..",
+      "..baaaaaaaaaab..",
+      "..baaeb..beaab..",
+      "..baabb..bbaab..",
+      "..baaaaccaaaab..",
+      ".dbaaa.ee.aaabd.",
+      "..bba.e..e.abb..",
+      "...bbaaaaaabb...",
+      "....bbbbbbbb....",
+      "...bf..ff..fb...",
+      "................",
+      "................"
+    ],
+    effect: "twinkle",
+    renderStyle: "mosaic",
+    baseBuiltin: "terminal-cat"
+  },
+  globe: {
+    name: "Globe",
+    palette: {
+      a: "#0369a1",
+      b: "#0ea5e9",
+      c: "#22c55e",
+      d: "#4ade80",
+      e: "#e0f2fe",
+      f: "#075985"
+    },
+    grid: [
+      "................",
+      ".....eeeeee.....",
+      "...bbddccbbbb...",
+      "..bbddccbbccdb..",
+      "..bccdbbbcccddb.",
+      ".bbccabbbccddaf.",
+      ".bbaabbbbcccdaf.",
+      ".bbabbbbbddccaf.",
+      ".bbbbcddbbdccff.",
+      ".bbbccddbbddaff.",
+      "..bbccdbbbdaff..",
+      "..bbbcdbbbafff..",
+      "...fffbbbeeff...",
+      ".....eeeeee.....",
+      "................",
+      "................"
+    ],
+    effect: "float",
+    renderStyle: "mosaic",
+    baseBuiltin: "globe"
+  },
+  heart: {
+    name: "Heart",
+    palette: {
+      a: "#f43f5e",
+      b: "#fb7185",
+      c: "#be123c",
+      d: "#ffffff",
+      e: "#fda4af",
+      f: "#881337"
+    },
+    grid: [
+      "................",
+      "................",
+      "...eee....eee...",
+      "..ebbba..abbba..",
+      ".ebdbbaaaabbcaa.",
+      ".ebaaaaaaaaaaca.",
+      ".aaaaaaaaaaaaca.",
+      ".aaaaaaaaaaacca.",
+      "..aaaaaaaaacca..",
+      "...aaaaaaacca...",
+      "....aaaaacca....",
+      ".....aaacca.....",
+      "......afca......",
+      ".......ff.......",
+      "................",
+      "................"
+    ],
+    effect: "float",
+    renderStyle: "mosaic",
+    baseBuiltin: "heart"
+  },
+  gamepad: {
+    name: "Retro Pad",
+    palette: {
+      a: "#cbd5e1",
+      b: "#475569",
+      c: "#1e293b",
+      d: "#f43f5e",
+      e: "#38bdf8",
+      f: "#facc15"
+    },
+    grid: [
+      "................",
+      "................",
+      "................",
+      "...bbbbbbbbbb...",
+      "..baaaaaaaaaab..",
+      ".baacaaaaafaaab.",
+      ".bacccaadefaaabb",
+      ".baacaaadffaaabb",
+      ".baaaaaaaeaafabb",
+      ".baabb..bbbaaabb",
+      "..bbb....bbbbbb.",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    effect: "float",
+    renderStyle: "mosaic",
+    baseBuiltin: "gamepad"
+  },
+  "arcade-mob": {
+    name: "Pixel Ghost",
+    palette: {
+      a: "#ff2a85",
+      b: "#fb7185",
+      c: "#ffffff",
+      d: "#0ea5e9",
+      e: "#881337",
+      f: "#f43f5e"
+    },
+    grid: [
+      "................",
+      "......aaaa......",
+      "....aaaaaaaa....",
+      "...abaaaaaaaa...",
+      "..abaaaaaaaaaa..",
+      "..abacccaaaccca.",
+      ".aaacccdaacccda.",
+      ".aaacccdaacccda.",
+      ".aaaaaaaaaaaaaa.",
+      ".aaaaaaaaaaaaaa.",
+      ".aaaaaaaaaaaaaa.",
+      ".aaaaaaaaaaaaaa.",
+      ".aa.aaa..aaa.aa.",
+      ".a...a....a...a.",
+      "................",
+      "................"
+    ],
+    effect: "float",
+    renderStyle: "pixel-8bit",
+    baseBuiltin: "arcade-mob"
+  },
+  "rpg-crest": {
+    name: "Pixel Sword",
+    palette: {
+      a: "#e2e8f0",
+      b: "#94a3b8",
+      c: "#facc15",
+      d: "#b45309",
+      e: "#38bdf8",
+      f: "#ffffff"
+    },
+    grid: [
+      ".............ff.",
+      "............ffa.",
+      "...........faab.",
+      "..........faab..",
+      ".........faab...",
+      "........faab....",
+      ".......faab.....",
+      "......faab......",
+      "...c.faab.......",
+      "...ccabb........",
+      "....ccc.........",
+      "...ddccc........",
+      "..dd..c.........",
+      ".ee.............",
+      ".e..............",
+      "................"
+    ],
+    effect: "glow",
+    renderStyle: "pixel-8bit",
+    baseBuiltin: "rpg-crest"
+  },
+  "synth-tape": {
+    name: "Cassette",
+    palette: {
+      a: "#1e293b",
+      b: "#475569",
+      c: "#ff2a85",
+      d: "#facc15",
+      e: "#38bdf8",
+      f: "#f8fafc"
+    },
+    grid: [
+      "................",
+      "................",
+      ".bbbbbbbbbbbbbb.",
+      "baaaaaaaaaaaaaab",
+      "baffffffffffffab",
+      "baccccccccccccab",
+      "baddddddddddddab",
+      "baaabbbffbbbaaab",
+      "baabaf.bb.fababb",
+      "baaabbbffbbbaaab",
+      "baaaaaaaaaaaaaab",
+      "baab.b.bb.b.baab",
+      "baabbabbbbabbaab",
+      ".bbbbbbbbbbbbbb.",
+      "................",
+      "................"
+    ],
+    effect: "glow",
+    renderStyle: "mosaic",
+    baseBuiltin: "synth-tape"
+  }
+};
+var BUILTIN_ALT_PIXEL_EMBLEMS = {
+  volcano: {
+    name: "Lava Island",
+    palette: {
+      a: "#292524",
+      b: "#0284c7",
+      c: "#fde047",
+      d: "#f97316",
+      e: "#38bdf8",
+      f: "#dc2626"
+    },
+    grid: [
+      "................",
+      ".......c........",
+      "......cdc.......",
+      ".....dfdfd......",
+      "....aadcdaa.....",
+      "...aaadaadaa....",
+      "...aaaadaaaa....",
+      "..aaaaadaaaaa...",
+      "..aaaffddfaaa...",
+      ".aaaaaaaaaaaaa..",
+      "eebeeebeeebeeebe",
+      "bbbbbbbbbbbbbbbb",
+      "beeeebbbbbeeebbb",
+      "bbbbbbbbbbbbbbbb",
+      "................",
+      "................"
+    ],
+    effect: "glow",
+    renderStyle: "pixel-8bit",
+    baseBuiltin: "volcano"
+  },
+  "pc-rgb": {
+    name: "Retro CRT",
+    palette: {
+      a: "#d6d3d1",
+      b: "#78716c",
+      c: "#052e16",
+      d: "#4ade80",
+      e: "#15803d",
+      f: "#f5f5f4"
+    },
+    grid: [
+      "................",
+      "..ffffffffffff..",
+      "..aaaaaaaaaaaa..",
+      "..abccccccccba..",
+      "..abcdd.eeeeea..",
+      "..abcd..e.ddda..",
+      "..abceeeeeeeba..",
+      "..abccccccccba..",
+      "..aaaaaaaaaaaa..",
+      "..bbbbbbbbbbbb..",
+      ".ffffffffffffff.",
+      ".aaabbbbbbaaada.",
+      ".bbbbbbbbbbbbbb.",
+      "..fafafafafafa..",
+      "................",
+      "................"
+    ],
+    effect: "glow",
+    renderStyle: "pixel-8bit",
+    baseBuiltin: "pc-rgb"
+  },
+  rocket: {
+    name: "Launch Shuttle",
+    palette: {
+      a: "#f8fafc",
+      b: "#94a3b8",
+      c: "#38bdf8",
+      d: "#f43f5e",
+      e: "#fbbf24",
+      f: "#f97316"
+    },
+    grid: [
+      "................",
+      "............dd..",
+      "...........ddd..",
+      "..........aaad..",
+      ".........aacad..",
+      "........aaccad..",
+      ".......aaaaab...",
+      "......aaaaabb...",
+      ".....bdaaabb....",
+      "....bddbbbb.....",
+      "...feeddbb......",
+      "..ffeeb.b.......",
+      ".fffe...........",
+      "..ff............",
+      "................",
+      "................"
+    ],
+    effect: "float",
+    renderStyle: "mosaic",
+    baseBuiltin: "rocket"
+  },
+  coffee: {
+    name: "Iced Cup",
+    palette: {
+      a: "#e0f2fe",
+      b: "#92400e",
+      c: "#d97706",
+      d: "#ffffff",
+      e: "#4ade80",
+      f: "#78350f"
+    },
+    grid: [
+      ".........e......",
+      "........e.......",
+      ".......e........",
+      "....aaaaaaaa....",
+      "...aadddddaaa...",
+      "..aaaaaaaaaaaa..",
+      "...abddbbddba...",
+      "...abbbbbbbba...",
+      "...abccddccba...",
+      "...acccccbcca...",
+      "...acccbbccca...",
+      "....affffffa....",
+      "....affffffa....",
+      ".....aaaaaa.....",
+      "................",
+      "................"
+    ],
+    effect: "float",
+    renderStyle: "mosaic",
+    baseBuiltin: "coffee"
+  },
+  "terminal-cat": {
+    name: "Visor Cat",
+    palette: {
+      a: "#18181b",
+      b: "#a78bfa",
+      c: "#22d3ee",
+      d: "#f0abfc",
+      e: "#e0f2fe",
+      f: "#312e81"
+    },
+    grid: [
+      "................",
+      "..bb........bb..",
+      "..bdb......bdb..",
+      "..bddb....bddb..",
+      "..baabbbbbbaab..",
+      "..baaaaaaaaaab..",
+      "..bccccccccccb..",
+      "..bceccccccecb..",
+      "..bddddddddddB..".toLowerCase(),
+      "..baaa.dd.aaab..",
+      "...baaaaaaaab...",
+      "...bbffffffbb...",
+      "....bbbbbbbb....",
+      "...bf..ff..fb...",
+      "................",
+      "................"
+    ],
+    effect: "twinkle",
+    renderStyle: "mosaic",
+    baseBuiltin: "terminal-cat"
+  },
+  globe: {
+    name: "Ringed Planet",
+    palette: {
+      a: "#0ea5e9",
+      b: "#6366f1",
+      c: "#38bdf8",
+      d: "#fde047",
+      e: "#f8fafc",
+      f: "#312e81"
+    },
+    grid: [
+      "................",
+      ".............e..",
+      ".....ccccc...e..",
+      "...cccaaaaccdd..",
+      "..ccaaaaabbddd..",
+      "..caaaaabbddfc..",
+      ".ccaaaabddbbffc.",
+      ".caaaaddbbbbffc.",
+      ".ebdddbbfffffbb.",
+      ".edddbbffffffbb.",
+      ".ddb.bfffffbb...",
+      "dd...fffbbbb....",
+      "......fffff.....",
+      "................",
+      "................",
+      "................"
+    ],
+    effect: "float",
+    renderStyle: "mosaic",
+    baseBuiltin: "globe"
+  },
+  heart: {
+    name: "Cyber Pulse",
+    palette: {
+      a: "#f43f5e",
+      b: "#4c0519",
+      c: "#22d3ee",
+      d: "#e0f2fe",
+      e: "#fb7185",
+      f: "#9f1239"
+    },
+    grid: [
+      "................",
+      "................",
+      "...eee....eee...",
+      "..eabbba.abbae..",
+      ".eabbbbaaabbbea.",
+      ".eabbcdbbbbbbea.",
+      "cccccdcccdcccccc",
+      ".eabbcdbbdbbbea.",
+      "..eabbcbdbbbaf..",
+      "...eabbdbbbaf...",
+      "....eabbbbaf....",
+      ".....eabbaf.....",
+      "......eaaf......",
+      ".......ff.......",
+      "................",
+      "................"
+    ],
+    effect: "glow",
+    renderStyle: "mosaic",
+    baseBuiltin: "heart"
+  },
+  gamepad: {
+    name: "Pro RGB Pad",
+    palette: {
+      a: "#1e293b",
+      b: "#475569",
+      c: "#22d3ee",
+      d: "#e879f9",
+      e: "#4ade80",
+      f: "#f8fafc"
+    },
+    grid: [
+      "................",
+      "................",
+      "................",
+      "...bbbccccbbb...",
+      "..baaaaaaaaaab..",
+      ".baacaaaafdaaab.",
+      ".baabaabbeefaabb",
+      ".baaaaaaaaaaaabb",
+      ".baabbbaabbbbaab",
+      ".baabaa..aaababb",
+      ".bbbba....abbbbb",
+      ".bbb........bbb.",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    effect: "glow",
+    renderStyle: "mosaic",
+    baseBuiltin: "gamepad"
+  },
+  "arcade-mob": {
+    name: "Space Invader",
+    palette: {
+      a: "#4ade80",
+      b: "#22c55e",
+      c: "#facc15",
+      d: "#052e16",
+      e: "#86efac",
+      f: "#38bdf8"
+    },
+    grid: [
+      "................",
+      "...a........a...",
+      "....a......a....",
+      "...aaaaaaaaaa...",
+      "..aadaaaaaadaa..",
+      ".aaaaaaaaaaaaaa.",
+      ".a.aaaaaaaaaa.a.",
+      ".a.a........a.a.",
+      "....aa....aa....",
+      "................",
+      ".......cc.......",
+      ".......cc.......",
+      ".......ff.......",
+      ".......ff.......",
+      "................",
+      "................"
+    ],
+    effect: "twinkle",
+    renderStyle: "pixel-8bit",
+    baseBuiltin: "arcade-mob"
+  },
+  "rpg-crest": {
+    name: "Dragon Shield",
+    palette: {
+      a: "#312e81",
+      b: "#facc15",
+      c: "#6366f1",
+      d: "#22d3ee",
+      e: "#e0f2fe",
+      f: "#1e1b4b"
+    },
+    grid: [
+      "................",
+      "..bbbbbbbbbbbb..",
+      "..baaccccccaab..",
+      "..bacaaaaaaacb..",
+      "..bacaaeeaaacb..",
+      "..bacaddeaaacb..",
+      "..bacadddaaacb..",
+      "..bacaaddaabcb..",
+      "...baaaaadabb...",
+      "...bafaaafabb...",
+      "....bafafabb....",
+      ".....baffbb.....",
+      "......bbbb......",
+      ".......bb.......",
+      "................",
+      "................"
+    ],
+    effect: "glow",
+    renderStyle: "mosaic",
+    baseBuiltin: "rpg-crest"
+  },
+  "synth-tape": {
+    name: "Vinyl LP",
+    palette: {
+      a: "#18181b",
+      b: "#3f3f46",
+      c: "#ff2a85",
+      d: "#facc15",
+      e: "#f8fafc",
+      f: "#71717a"
+    },
+    grid: [
+      "................",
+      ".....bbbbbb.....",
+      "...bbaaaaaabb...",
+      "..baabaafabaab..",
+      "..baabaaaabaab..",
+      ".baaabccccbaaab.",
+      ".baaaceeecbaaab.",
+      ".baaacedecbaaab.",
+      ".baaaceeecbaaab.",
+      ".baaabccccbaaab.",
+      "..baabaaaabaab..",
+      "..baabaafabaab..",
+      "...bbaaaaaabb...",
+      ".....bbbbbb.....",
+      "................",
+      "................"
+    ],
+    effect: "glow",
+    renderStyle: "mosaic",
+    baseBuiltin: "synth-tape"
+  }
+};
+function getBuiltinPixelEmblem(id, variant = "classic", paletteId = "classic", tokens) {
+  const src = variant === "alt" ? BUILTIN_ALT_PIXEL_EMBLEMS[id] : BUILTIN_PIXEL_EMBLEMS[id];
+  const base = {
+    name: src.name,
+    palette: { ...src.palette },
+    grid: [...src.grid],
+    effect: src.effect,
+    renderStyle: src.renderStyle,
+    baseBuiltin: id
+  };
+  return remapPixelPalette(base, paletteId, tokens);
+}
+function renderCleanVolcano(ctx, variant, paletteId) {
+  const { tokens, mode, blockId, animations } = ctx;
+  const pick = createColorPicker(paletteId, tokens);
+  const idLava = defsId(blockId, mode, "vc-lava");
+  const idSteam = defsId(blockId, mode, "vc-steam");
+  const idEmber = defsId(blockId, mode, "vc-ember");
+  const css = animations ? `@keyframes ${idLava}-kf { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
+@keyframes ${idSteam}-kf { 0% { transform: translateY(4px); opacity: 0.2; } 50% { opacity: 0.7; } 100% { transform: translateY(-9px); opacity: 0; } }
+@keyframes ${idEmber}-kf { 0% { transform: translateY(6px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-16px); opacity: 0; } }
+.${idLava} { animation: ${idLava}-kf 1.8s ease-in-out infinite; }
+.${idSteam} { animation: ${idSteam}-kf 3.2s ease-in-out infinite; }
+.${idEmber} { animation: ${idEmber}-kf 1.9s ease-out infinite; }` : "";
+  const clsLava = animations ? ` class="${idLava}"` : "";
+  const clsSteam = animations ? ` class="${idSteam}"` : "";
+  const clsEmber = animations ? ` class="${idEmber}"` : "";
+  if (variant === "alt") {
+    const sunColor = pick("#f97316", "warm");
+    const oceanColor = pick("#0284c7", "primary");
+    const waveColor = pick("#38bdf8", "light");
+    return {
+      markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+      <circle cx="80" cy="78" r="34" fill="${sunColor}" fill-opacity="0.16"/>
+      <path d="M52 108 L74 56 H86 L108 108 Z" fill="${pick("#292524", "dark")}"/>
+      <path d="M80 56 H86 L108 108 H80 Z" fill="${pick("#44403c", "secondary")}"/>
+      <path d="M22 108 L44 74 H58 L74 108 Z" fill="${pick("#1c1917", "dark")}"/>
+      <path d="M74 56 Q80 50 86 56 L92 78 L83 74 L80 94 L75 72 Z" fill="${pick("#f97316", "accent")}"${clsLava}/>
+      <ellipse cx="80" cy="56" rx="7" ry="3.2" fill="${pick("#fde047", "warm")}"${clsLava}/>
+      <circle cx="77" cy="40" r="2" fill="${pick("#fde047", "warm")}"${clsEmber}/>
+      <circle cx="84" cy="34" r="1.5" fill="${pick("#fb923c", "accent")}"${clsEmber}/>
+      <rect x="12" y="106" width="136" height="26" rx="6" fill="${oceanColor}" fill-opacity="0.88"/>
+      <path d="M20 114 Q36 110 52 114 T84 114 T116 114 T140 114" fill="none" stroke="${waveColor}" stroke-width="2" stroke-linecap="round" stroke-opacity="0.65"/>
+      <path d="M26 123 Q44 119 62 123 T98 123 T134 123" fill="none" stroke="${waveColor}" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.45"/>`,
+      css
+    };
+  }
   return {
-    markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${p.box}" stroke="${tokens.border}" stroke-width="1"/>
-    ${stars}
-    ${cells.join("\n    ")}
-    ${smoke}`,
+    markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+    <g${clsSteam}>
+      <circle cx="72" cy="34" r="9" fill="${pick("#a8a29e", "secondary")}" fill-opacity="0.42"/>
+      <circle cx="86" cy="27" r="11" fill="${pick("#a8a29e", "secondary")}" fill-opacity="0.34"/>
+      <circle cx="98" cy="21" r="7" fill="${pick("#d6d3d1", "light")}" fill-opacity="0.28"/>
+    </g>
+    <g${clsEmber}>
+      <circle cx="70" cy="44" r="2" fill="${pick("#fde047", "warm")}"/>
+      <circle cx="92" cy="40" r="1.8" fill="${pick("#fb923c", "accent")}"/>
+      <circle cx="80" cy="36" r="1.5" fill="${pick("#fde047", "warm")}"/>
+    </g>
+    <path d="M18 122 L62 48 H98 L142 122 Z" fill="${pick("#292524", "dark")}" stroke="${pick("#57534e", "secondary")}" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M80 48 H98 L142 122 H84 L76 86 Z" fill="${pick("#44403c", "secondary")}"/>
+    <path d="M40 122 L54 88 L64 98 L72 78" fill="none" stroke="${pick("#1c1917", "dark")}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M62 48 C68 58 72 60 72 76 C72 90 61 98 58 122 H70 C73 102 80 94 82 78 C84 94 94 102 100 122 H112 C106 96 92 84 92 64 C92 56 96 52 98 48 Z" fill="${pick("#dc2626", "accent")}"${clsLava}/>
+    <path d="M65 48 C70 57 76 60 76 76 C76 88 68 98 64 118 H70 C75 96 83 84 85 68 C87 82 96 94 102 114 H106 C100 92 89 76 90 56 C92 52 94 50 96 48 Z" fill="${pick("#f97316", "warm")}"${clsLava}/>
+    <ellipse cx="80" cy="48" rx="18" ry="6" fill="${pick("#f97316", "accent")}"${clsLava}/>
+    <ellipse cx="80" cy="48" rx="12" ry="3.5" fill="${pick("#fde047", "warm")}"${clsLava}/>
+    <path d="M14 122 Q44 116 74 122 T146 122 L146 128 H14 Z" fill="${pick("#15803d", "primary")}" fill-opacity="0.85"/>
+    <rect x="14" y="124" width="132" height="5" rx="2.5" fill="${pick("#1c1917", "dark")}"/>`,
     css
   };
 }
-function renderPcRgb(ctx) {
+function renderCleanHeart(ctx, variant, paletteId) {
   const { tokens, mode, blockId, animations } = ctx;
+  const pick = createColorPicker(paletteId, tokens);
+  const idBeat = defsId(blockId, mode, "ht-beat");
+  const idPulse = defsId(blockId, mode, "ht-ecg");
+  const css = animations ? variant === "alt" ? `@keyframes ${idPulse}-kf { 0%, 100% { stroke-dashoffset: 0; opacity: 1; } 50% { stroke-dashoffset: -12; opacity: 0.72; } }
+.${idPulse} { stroke-dasharray: 120 12; animation: ${idPulse}-kf 1.8s linear infinite; }` : `@keyframes ${idBeat}-kf { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.${idBeat} { transform-origin: 80px 76px; animation: ${idBeat}-kf 1.8s ease-in-out infinite; }` : "";
+  if (variant === "alt") {
+    const lineColor = pick("#22d3ee", "accent");
+    const strokeColor = pick("#f43f5e", "primary");
+    return {
+      markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+      <path d="M80 116 C50 96 32 76 32 54 C32 40 43 30 56 30 C66 30 75 36 80 45 C85 36 94 30 104 30 C117 30 128 40 128 54 C128 76 110 96 80 116 Z" fill="${strokeColor}" fill-opacity="0.16" stroke="${strokeColor}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M24 76 H52 L62 56 L74 96 L86 64 L96 76 H136" fill="none" stroke="${lineColor}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"${animations ? ` class="${idPulse}"` : ""}/>
+      <circle cx="62" cy="56" r="2.6" fill="${pick("#e0f2fe", "light")}"/>`,
+      css
+    };
+  }
+  return {
+    markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+    <g${animations ? ` class="${idBeat}"` : ""}>
+      <path d="M80 118 L34 72 C24 61 24 43 36 33 C47 24 64 25 74 37 L80 44 L86 37 C96 25 113 24 124 33 C136 43 136 61 126 72 Z" fill="${pick("#f43f5e", "primary")}"/>
+      <path d="M80 44 L74 37 C64 25 47 24 36 33 C24 43 24 61 34 72 L80 118 Z" fill="${pick("#fb7185", "warm")}" fill-opacity="0.45"/>
+      <path d="M80 118 L126 72 C136 61 136 43 124 33 C119 29 112 27 106 27 L98 62 L80 118 Z" fill="${pick("#be123c", "secondary")}" fill-opacity="0.55"/>
+      <polygon points="48,42 58,36 56,48 44,54" fill="${pick("#ffffff", "light")}" fill-opacity="0.65"/>
+      <circle cx="48" cy="61" r="2.5" fill="${pick("#ffffff", "light")}" fill-opacity="0.48"/>
+    </g>`,
+    css
+  };
+}
+function renderPcRgb(ctx, variant, paletteId) {
+  const { tokens, mode, blockId, animations } = ctx;
+  const pick = createColorPicker(paletteId, tokens);
   const idSpin = defsId(blockId, mode, "fan-spin");
   const idPulse = defsId(blockId, mode, "rgb-pulse");
   const clsSpin = animations ? ` class="${idSpin}"` : "";
   const clsPulse = animations ? ` class="${idPulse}"` : "";
   const css = animations ? `@keyframes ${idSpin}-kf { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes ${idPulse}-kf { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-.${idSpin} { transform-origin: 80px 76px; animation: ${idSpin}-kf 3.2s linear infinite; }
-.${idPulse} { animation: ${idPulse}-kf 2s ease-in-out infinite; }` : "";
+@keyframes ${idPulse}-kf { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.${idSpin} { transform-origin: 125px 60px; animation: ${idSpin}-kf 3.2s linear infinite; }
+.${idPulse} { animation: ${idPulse}-kf 1.4s ease-in-out infinite; }` : "";
+  if (variant === "alt") {
+    const phosphor = pick("#4ade80", "primary");
+    const bodyLight = pick("#d6d3d1", "light");
+    const bodyMid = pick("#a8a29e", "secondary");
+    return {
+      markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+      <rect x="30" y="18" width="100" height="72" rx="10" fill="${bodyLight}" stroke="${bodyMid}" stroke-width="2"/>
+      <rect x="40" y="27" width="80" height="54" rx="6" fill="${pick("#052e16", "dark")}" stroke="${pick("#44403c", "secondary")}" stroke-width="2"/>
+      <line x1="42" y1="38" x2="118" y2="38" stroke="${phosphor}" stroke-opacity="0.14" stroke-width="1"/>
+      <line x1="42" y1="50" x2="118" y2="50" stroke="${phosphor}" stroke-opacity="0.14" stroke-width="1"/>
+      <line x1="42" y1="62" x2="118" y2="62" stroke="${phosphor}" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="48" y="48" font-family="ui-monospace,monospace" font-size="10" font-weight="700" fill="${phosphor}">&gt;_ READY</text>
+      <text x="48" y="64" font-family="ui-monospace,monospace" font-size="9" fill="${phosphor}" fill-opacity="0.8">OK 640K</text>
+      <rect x="92" y="56" width="6" height="9" fill="${phosphor}"${clsPulse}/>
+      <rect x="24" y="93" width="112" height="22" rx="4" fill="${bodyLight}" stroke="${bodyMid}" stroke-width="2"/>
+      <rect x="74" y="102" width="38" height="4" rx="1" fill="${pick("#292524", "dark")}"/>
+      <circle cx="122" cy="104" r="3" fill="${phosphor}"${clsPulse}/>
+      <rect x="34" y="121" width="92" height="10" rx="3" fill="${bodyMid}"/>
+      <rect x="39" y="124" width="82" height="4" rx="1" fill="${bodyLight}" fill-opacity="0.7"/>`,
+      css
+    };
+  }
   return {
     markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
-    <rect x="34" y="18" width="92" height="112" rx="10" fill="${tokens.bg}" stroke="${tokens.border}" stroke-width="2"/>
-    <rect x="42" y="28" width="76" height="6" rx="3" fill="${tokens.accent}" fill-opacity="0.25"/>
-    <circle cx="52" cy="31" r="2.2" fill="${tokens.accent}"${clsPulse}/>
-    <circle cx="62" cy="31" r="2.2" fill="${tokens.accentSecondary}"${clsPulse}/>
-    <circle cx="80" cy="76" r="30" fill="${tokens.surface}" stroke="${tokens.accent}" stroke-width="2.5" stroke-opacity="0.85"/>
+    <rect x="18" y="24" width="84" height="58" rx="6" fill="${pick("#0f172a", "dark")}" stroke="${pick("#64748b", "secondary")}" stroke-width="2.5"/>
+    <circle cx="27" cy="32" r="2" fill="#f43f5e"/>
+    <circle cx="34" cy="32" r="2" fill="#fbbf24"/>
+    <circle cx="41" cy="32" r="2" fill="#4ade80"/>
+    <rect x="26" y="42" width="24" height="3.5" rx="1.7" fill="${pick("#c084fc", "accent")}"/>
+    <rect x="54" y="42" width="36" height="3.5" rx="1.7" fill="${pick("#38bdf8", "primary")}"/>
+    <rect x="32" y="51" width="44" height="3.5" rx="1.7" fill="${pick("#4ade80", "primary")}"/>
+    <rect x="32" y="60" width="30" height="3.5" rx="1.7" fill="${pick("#fbbf24", "warm")}"/>
+    <rect x="66" y="59.5" width="4" height="5" fill="${pick("#4ade80", "primary")}"${clsPulse}/>
+    <rect x="26" y="69" width="18" height="3.5" rx="1.7" fill="${pick("#38bdf8", "accent")}"/>
+    <rect x="53" y="82" width="14" height="10" fill="${pick("#475569", "secondary")}"/>
+    <rect x="39" y="91" width="42" height="5" rx="2.5" fill="${pick("#64748b", "secondary")}"/>
+    <rect x="108" y="34" width="34" height="62" rx="5" fill="${pick("#0f172a", "dark")}" stroke="${pick("#64748b", "secondary")}" stroke-width="2"/>
+    <rect x="112" y="39" width="3" height="52" rx="1.5" fill="${pick("#c084fc", "accent")}"${clsPulse}/>
+    <circle cx="125" cy="60" r="10" fill="${pick("#1e293b", "dark")}" stroke="${pick("#38bdf8", "primary")}" stroke-width="1.5"/>
     <g${clsSpin}>
-      <path d="M80 76 L80 51 A25 25 0 0 1 101 64 Z" fill="${tokens.accent}" fill-opacity="0.55"/>
-      <path d="M80 76 L105 76 A25 25 0 0 1 92 97 Z" fill="${tokens.accentSecondary}" fill-opacity="0.55"/>
-      <path d="M80 76 L80 101 A25 25 0 0 1 59 88 Z" fill="${tokens.accent}" fill-opacity="0.4"/>
-      <path d="M80 76 L55 76 A25 25 0 0 1 68 55 Z" fill="${tokens.accentSecondary}" fill-opacity="0.4"/>
+      <path d="M125 60 L125 52 A8 8 0 0 1 132 56 Z" fill="${pick("#4ade80", "primary")}" fill-opacity="0.8"/>
+      <path d="M125 60 L133 60 A8 8 0 0 1 129 67 Z" fill="${pick("#38bdf8", "accent")}" fill-opacity="0.8"/>
+      <path d="M125 60 L125 68 A8 8 0 0 1 118 64 Z" fill="${pick("#c084fc", "accent")}" fill-opacity="0.8"/>
+      <path d="M125 60 L117 60 A8 8 0 0 1 121 53 Z" fill="${pick("#38bdf8", "primary")}" fill-opacity="0.8"/>
     </g>
-    <circle cx="80" cy="76" r="7" fill="${tokens.surfaceAlt}" stroke="${tokens.accent}" stroke-width="1.5"/>
-    <rect x="46" y="114" width="68" height="4" rx="2" fill="${tokens.accent}"${clsPulse}/>`,
+    <circle cx="125" cy="82" r="5" fill="${pick("#1e293b", "dark")}" stroke="${pick("#4ade80", "primary")}" stroke-width="1.5"/>
+    <rect x="20" y="104" width="80" height="18" rx="4" fill="${pick("#1e293b", "dark")}" stroke="${pick("#64748b", "secondary")}" stroke-width="1.5"/>
+    <line x1="26" y1="110" x2="94" y2="110" stroke="${pick("#cbd5e1", "light")}" stroke-width="2.5" stroke-dasharray="6 4"/>
+    <line x1="26" y1="116" x2="94" y2="116" stroke="${pick("#cbd5e1", "light")}" stroke-width="2.5" stroke-dasharray="10 4 6 4"/>
+    <rect x="24" y="124" width="72" height="2.5" rx="1.2" fill="${pick("#4ade80", "primary")}"${clsPulse}/>
+    <rect x="110" y="104" width="16" height="22" rx="8" fill="${pick("#1e293b", "dark")}" stroke="${pick("#64748b", "secondary")}" stroke-width="1.5"/>
+    <line x1="118" y1="108" x2="118" y2="114" stroke="${pick("#38bdf8", "primary")}" stroke-width="2" stroke-linecap="round"/>`,
     css
   };
 }
-function renderRocket(ctx) {
+function renderRocket(ctx, variant, paletteId) {
   const { tokens, mode, blockId, animations } = ctx;
+  const pick = createColorPicker(paletteId, tokens);
   const idHover = defsId(blockId, mode, "rocket-hover");
   const idFlame = defsId(blockId, mode, "rocket-flame");
   const clsHover = animations ? ` class="${idHover}"` : "";
   const clsFlame = animations ? ` class="${idFlame}"` : "";
   const css = animations ? `@keyframes ${idHover}-kf { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
-@keyframes ${idFlame}-kf { 0%, 100% { transform: scaleY(1); opacity: 0.95; } 50% { transform: scaleY(0.7); opacity: 0.65; } }
+@keyframes ${idFlame}-kf { 0%, 100% { transform: scaleY(1); opacity: 0.95; } 50% { transform: scaleY(0.72); opacity: 0.68; } }
 .${idHover} { animation: ${idHover}-kf 2.6s ease-in-out infinite; }
-.${idFlame} { transform-origin: 80px 104px; animation: ${idFlame}-kf 0.6s ease-in-out infinite; }` : "";
+.${idFlame} { transform-origin: 80px 104px; animation: ${idFlame}-kf 0.55s ease-in-out infinite; }` : "";
+  if (variant === "alt") {
+    return {
+      markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+      <circle cx="30" cy="30" r="1.8" fill="${pick("#e2e8f0", "light")}"/>
+      <circle cx="128" cy="108" r="1.8" fill="${pick("#38bdf8", "primary")}"/>
+      <circle cx="104" cy="24" r="1.4" fill="${pick("#fbbf24", "warm")}"/>
+      <circle cx="32" cy="86" r="1.4" fill="${pick("#94a3b8", "secondary")}"/>
+      <g${clsHover}>
+        <g transform="translate(80 74) rotate(42)">
+          <path d="M-10 30 L0 58 L10 30 Z" fill="${pick("#f97316", "warm")}"/>
+          <path d="M-5 30 L0 46 L5 30 Z" fill="${pick("#fbbf24", "accent")}"/>
+          <path d="M-14 6 L-30 28 L-12 28 Z" fill="${pick("#38bdf8", "primary")}"/>
+          <path d="M14 6 L30 28 L12 28 Z" fill="${pick("#38bdf8", "primary")}"/>
+          <path d="M0 -42 C-15 -22 -17 4 -15 30 H15 C17 4 15 -22 0 -42 Z" fill="${pick("#f8fafc", "light")}" stroke="${pick("#94a3b8", "secondary")}" stroke-width="1.5"/>
+          <path d="M0 -42 C7 -32 10 -24 11 -18 H-11 C-10 -24 -7 -32 0 -42 Z" fill="${pick("#f43f5e", "accent")}"/>
+          <rect x="-8" y="-8" width="16" height="9" rx="4.5" fill="${pick("#0f172a", "dark")}" stroke="${pick("#38bdf8", "primary")}" stroke-width="2"/>
+        </g>
+      </g>`,
+      css
+    };
+  }
   return {
     markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
-    <circle cx="30" cy="30" r="1.8" fill="${tokens.accentSecondary}"/>
-    <circle cx="132" cy="40" r="1.4" fill="${tokens.accent}"/>
-    <circle cx="24" cy="96" r="1.4" fill="${tokens.textMuted}"/>
-    <circle cx="128" cy="112" r="1.8" fill="${tokens.accentSecondary}"/>
+    <circle cx="30" cy="30" r="1.8" fill="${pick("#38bdf8", "primary")}"/>
+    <circle cx="132" cy="40" r="1.5" fill="${pick("#fbbf24", "warm")}"/>
+    <circle cx="24" cy="96" r="1.4" fill="${pick("#cbd5e1", "secondary")}"/>
+    <circle cx="128" cy="112" r="1.8" fill="${pick("#38bdf8", "primary")}"/>
     <g${clsHover}>
-      <path d="M68 102 L80 128 L92 102 Z" fill="${tokens.accentSecondary}"${clsFlame}/>
-      <path d="M73 102 L80 118 L87 102 Z" fill="${tokens.accent}"${clsFlame}/>
-      <path d="M62 78 L44 96 L58 100 L64 90 Z" fill="${tokens.accent}" fill-opacity="0.8"/>
-      <path d="M98 78 L116 96 L102 100 L96 90 Z" fill="${tokens.accent}" fill-opacity="0.8"/>
-      <path d="M80 26 C64 46 62 72 64 100 H96 C98 72 96 46 80 26 Z" fill="${tokens.text}" stroke="${tokens.border}" stroke-width="1.5"/>
-      <path d="M80 26 C73 35 70 43 68 50 H92 C90 43 87 35 80 26 Z" fill="${tokens.accent}"/>
-      <circle cx="80" cy="68" r="10" fill="${tokens.bg}" stroke="${tokens.accentSecondary}" stroke-width="2.5"/>
-      <circle cx="80" cy="68" r="5" fill="${tokens.accentSecondary}" fill-opacity="0.45"/>
+      <path d="M68 102 L80 128 L92 102 Z" fill="${pick("#f97316", "warm")}"${clsFlame}/>
+      <path d="M73 102 L80 118 L87 102 Z" fill="${pick("#fbbf24", "warm")}"${clsFlame}/>
+      <path d="M62 78 L42 98 L58 101 L65 90 Z" fill="${pick("#f43f5e", "accent")}"/>
+      <path d="M98 78 L118 98 L102 101 L95 90 Z" fill="${pick("#f43f5e", "accent")}"/>
+      <path d="M80 24 C63 44 62 72 64 100 H96 C98 72 97 44 80 24 Z" fill="${pick("#f8fafc", "light")}" stroke="${pick("#cbd5e1", "secondary")}" stroke-width="1.5"/>
+      <path d="M80 24 C97 44 98 72 96 100 H82 C84 72 83 44 80 24 Z" fill="${pick("#cbd5e1", "secondary")}" fill-opacity="0.35"/>
+      <path d="M80 24 C73 34 69 42 67 50 H93 C91 42 87 34 80 24 Z" fill="${pick("#f43f5e", "accent")}"/>
+      <circle cx="80" cy="68" r="10.5" fill="${pick("#0f172a", "dark")}" stroke="${pick("#38bdf8", "primary")}" stroke-width="2.5"/>
+      <circle cx="77" cy="65" r="3" fill="${pick("#e0f2fe", "light")}" fill-opacity="0.7"/>
+      <rect x="69" y="99" width="22" height="5" rx="2" fill="${pick("#64748b", "secondary")}"/>
     </g>`,
     css
   };
 }
-function renderCoffee(ctx) {
+function renderCoffee(ctx, variant, paletteId) {
   const { tokens, mode, blockId, animations } = ctx;
+  const pick = createColorPicker(paletteId, tokens);
   const idSteam = defsId(blockId, mode, "coffee-steam");
   const clsSteam = animations ? ` class="${idSteam}"` : "";
   const clsSteam2 = animations ? ` class="${idSteam}-2"` : "";
-  const css = animations ? `@keyframes ${idSteam}-kf { 0% { transform: translateY(4px); opacity: 0; } 40% { opacity: 0.8; } 100% { transform: translateY(-12px); opacity: 0; } }
+  const css = animations ? `@keyframes ${idSteam}-kf { 0% { transform: translateY(4px); opacity: 0; } 40% { opacity: 0.8; } 100% { transform: translateY(-10px); opacity: 0; } }
 .${idSteam} { animation: ${idSteam}-kf 2.4s ease-in-out infinite; }
-.${idSteam}-2 { animation: ${idSteam}-kf 2.4s ease-in-out infinite 1s; }` : "";
+.${idSteam}-2 { animation: ${idSteam}-kf 2.4s ease-in-out infinite 0.9s; }` : "";
+  if (variant === "alt") {
+    return {
+      markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+      <path d="M88 52 L98 20 L105 22 L95 52 Z" fill="${pick("#4ade80", "primary")}"/>
+      <path d="M52 54 A28 24 0 0 1 108 54 Z" fill="${pick("#e0f2fe", "light")}" fill-opacity="0.35" stroke="${pick("#cbd5e1", "secondary")}" stroke-width="2"/>
+      <rect x="48" y="52" width="64" height="7" rx="3.5" fill="${pick("#f8fafc", "light")}" stroke="${pick("#cbd5e1", "secondary")}" stroke-width="1.5"/>
+      <path d="M52 59 H108 L100 120 H60 Z" fill="${pick("#92400e", "secondary")}"/>
+      <path d="M55 78 H105 L100 120 H60 Z" fill="${pick("#d97706", "warm")}" fill-opacity="0.78"/>
+      <rect x="63" y="67" width="13" height="12" rx="3" fill="${pick("#ffffff", "light")}" fill-opacity="0.82"/>
+      <rect x="82" y="72" width="12" height="11" rx="3" fill="${pick("#ffffff", "light")}" fill-opacity="0.72"/>
+      <rect x="70" y="90" width="13" height="11" rx="3" fill="${pick("#ffffff", "light")}" fill-opacity="0.58"/>
+      <path d="M52 59 H108 L100 120 H60 Z" fill="none" stroke="${pick("#e0f2fe", "light")}" stroke-width="2" stroke-linejoin="round"/>`,
+      css
+    };
+  }
   return {
     markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
-    <path d="M60 52 C56 44 64 38 60 30" stroke="${tokens.accent}" stroke-width="3" stroke-linecap="round"${clsSteam}/>
-    <path d="M78 50 C74 41 82 35 78 26" stroke="${tokens.accentSecondary}" stroke-width="3" stroke-linecap="round"${clsSteam2}/>
-    <path d="M96 52 C92 44 100 38 96 30" stroke="${tokens.accent}" stroke-width="3" stroke-linecap="round"${clsSteam}/>
-    <rect x="44" y="60" width="66" height="52" rx="10" fill="${tokens.bg}" stroke="${tokens.text}" stroke-width="2.5"/>
-    <path d="M110 72 H118 A11 11 0 0 1 118 94 H110" stroke="${tokens.text}" stroke-width="2.5" fill="none"/>
-    <rect x="52" y="68" width="50" height="10" rx="4" fill="${tokens.accent}" fill-opacity="0.75"/>
-    <text x="77" y="99" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="${tokens.accentSecondary}">&lt;/&gt;</text>
-    <rect x="34" y="116" width="88" height="6" rx="3" fill="${tokens.border}"/>`,
+    <path d="M60 52 C56 44 64 38 60 30" stroke="${pick("#e2e8f0", "light")}" stroke-width="3" stroke-linecap="round"${clsSteam}/>
+    <path d="M78 50 C74 41 82 35 78 26" stroke="${pick("#38bdf8", "primary")}" stroke-width="3" stroke-linecap="round"${clsSteam2}/>
+    <path d="M96 52 C92 44 100 38 96 30" stroke="${pick("#e2e8f0", "light")}" stroke-width="3" stroke-linecap="round"${clsSteam}/>
+    <path d="M110 72 H120 A11 11 0 0 1 120 96 H110" stroke="${pick("#f8fafc", "light")}" stroke-width="5" fill="none"/>
+    <rect x="44" y="60" width="66" height="52" rx="10" fill="${pick("#f8fafc", "light")}" stroke="${pick("#cbd5e1", "secondary")}" stroke-width="2"/>
+    <rect x="52" y="66" width="50" height="10" rx="5" fill="${pick("#92400e", "secondary")}"/>
+    <text x="77" y="99" text-anchor="middle" font-family="ui-monospace,monospace" font-size="14" font-weight="700" fill="${pick("#d97706", "accent")}">&lt;/&gt;</text>
+    <rect x="34" y="116" width="88" height="7" rx="3.5" fill="${pick("#64748b", "secondary")}"/>`,
     css
   };
 }
-function renderTerminalCat(ctx) {
+function renderTerminalCat(ctx, variant, paletteId) {
   const { tokens, mode, blockId, animations } = ctx;
+  const pick = createColorPicker(paletteId, tokens);
   const idBlink = defsId(blockId, mode, "cat-blink");
   const idCursor = defsId(blockId, mode, "cat-cursor");
   const clsBlink = animations ? ` class="${idBlink}"` : "";
@@ -288,51 +1187,267 @@ function renderTerminalCat(ctx) {
 @keyframes ${idCursor}-kf { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 .${idBlink} { transform-origin: 80px 76px; animation: ${idBlink}-kf 3.6s ease-in-out infinite; }
 .${idCursor} { animation: ${idCursor}-kf 1.1s steps(1, end) infinite; }` : "";
+  if (variant === "alt") {
+    const stroke = pick("#a78bfa", "accent");
+    return {
+      markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+      <path d="M44 68 L50 30 L72 52 H88 L110 30 L116 68 C118 96 102 114 80 114 C58 114 42 96 44 68 Z" fill="${pick("#18181b", "dark")}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M52 56 L55 41 L66 52 Z" fill="${pick("#f0abfc", "warm")}" fill-opacity="0.75"/>
+      <path d="M108 56 L105 41 L94 52 Z" fill="${pick("#f0abfc", "warm")}" fill-opacity="0.75"/>
+      <rect x="49" y="67" width="62" height="16" rx="5" fill="${pick("#22d3ee", "primary")}" stroke="${pick("#e0f2fe", "light")}" stroke-width="1.5"/>
+      <line x1="57" y1="71" x2="73" y2="79" stroke="${pick("#ffffff", "light")}" stroke-width="3" stroke-linecap="round" stroke-opacity="0.55"/>
+      <path d="M76 92 H84 L80 97 Z" fill="${pick("#f0abfc", "warm")}"/>
+      <text x="80" y="134" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="${stroke}">&gt; sudo<tspan${clsCursor}>_</tspan></text>`,
+      css
+    };
+  }
+  const eyeColor = pick("#4ade80", "primary");
   return {
     markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
-    <path d="M44 68 L50 30 L72 52 H88 L110 30 L116 68 C118 96 102 114 80 114 C58 114 42 96 44 68 Z" fill="${tokens.bg}" stroke="${tokens.accent}" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M52 56 L55 41 L66 52 Z" fill="${tokens.accentSecondary}" fill-opacity="0.7"/>
-    <path d="M108 56 L105 41 L94 52 Z" fill="${tokens.accentSecondary}" fill-opacity="0.7"/>
+    <path d="M44 68 L50 30 L72 52 H88 L110 30 L116 68 C118 96 102 114 80 114 C58 114 42 96 44 68 Z" fill="${pick("#18181b", "dark")}" stroke="${eyeColor}" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M52 56 L55 41 L66 52 Z" fill="${pick("#f472b6", "accent")}" fill-opacity="0.8"/>
+    <path d="M108 56 L105 41 L94 52 Z" fill="${pick("#f472b6", "accent")}" fill-opacity="0.8"/>
     <g${clsBlink}>
-      <circle cx="65" cy="76" r="5" fill="${tokens.accent}"/>
-      <circle cx="95" cy="76" r="5" fill="${tokens.accent}"/>
+      <circle cx="65" cy="76" r="5.5" fill="${eyeColor}"/>
+      <circle cx="95" cy="76" r="5.5" fill="${eyeColor}"/>
+      <circle cx="67" cy="74" r="1.8" fill="#ffffff"/>
+      <circle cx="97" cy="74" r="1.8" fill="#ffffff"/>
     </g>
-    <path d="M76 86 H84 L80 91 Z" fill="${tokens.accentSecondary}"/>
-    <path d="M70 96 Q80 103 90 96" stroke="${tokens.text}" stroke-width="2" stroke-linecap="round"/>
-    <text x="80" y="134" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="${tokens.accent}">&gt; meow<tspan${clsCursor}>_</tspan></text>`,
+    <path d="M76 86 H84 L80 91 Z" fill="${pick("#f472b6", "accent")}"/>
+    <path d="M70 96 Q80 103 90 96" stroke="${pick("#f4f4f5", "light")}" stroke-width="2" stroke-linecap="round"/>
+    <text x="80" y="134" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="${eyeColor}">&gt; meow<tspan${clsCursor}>_</tspan></text>`,
     css
   };
 }
-function renderGlobe(ctx) {
+function renderGlobe(ctx, variant, paletteId) {
   const { tokens, mode, blockId, animations } = ctx;
+  const pick = createColorPicker(paletteId, tokens);
   const idOrbit = defsId(blockId, mode, "globe-orbit");
   const idClip = defsId(blockId, mode, "globe-clip");
   const clsOrbit = animations ? ` class="${idOrbit}"` : "";
-  const css = animations ? `@keyframes ${idOrbit}-kf { from { transform: translateX(0px); } to { transform: translateX(-44px); } }
-.${idOrbit} { animation: ${idOrbit}-kf 6s linear infinite; }` : "";
+  const css = animations ? `@keyframes ${idOrbit}-kf { 0%, 100% { transform: translateX(0px); } 50% { transform: translateX(8px); } }
+.${idOrbit} { animation: ${idOrbit}-kf 6s ease-in-out infinite; }` : "";
+  if (variant === "alt") {
+    const ringColor = pick("#fde047", "warm");
+    return {
+      markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+      <defs>
+        <clipPath id="${idClip}"><circle cx="80" cy="74" r="34"/></clipPath>
+      </defs>
+      <circle cx="28" cy="34" r="1.6" fill="${pick("#e2e8f0", "light")}"/>
+      <circle cx="134" cy="28" r="1.4" fill="${pick("#38bdf8", "primary")}"/>
+      <circle cx="130" cy="116" r="1.6" fill="${pick("#fde047", "warm")}"/>
+      <path d="M22 86 A60 17 -18 0 1 138 62" fill="none" stroke="${ringColor}" stroke-width="6" stroke-opacity="0.4"/>
+      <circle cx="80" cy="74" r="34" fill="${pick("#0ea5e9", "primary")}"/>
+      <g clip-path="url(#${idClip})">
+        <rect x="44" y="40" width="72" height="14" fill="${pick("#38bdf8", "light")}" fill-opacity="0.45"/>
+        <rect x="44" y="62" width="72" height="12" fill="${pick("#6366f1", "accent")}" fill-opacity="0.55"/>
+        <rect x="44" y="84" width="72" height="24" fill="${pick("#312e81", "dark")}" fill-opacity="0.45"/>
+      </g>
+      <path d="M138 62 A60 17 -18 0 1 22 86" fill="none" stroke="${ringColor}" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M134 64 A54 14 -18 0 1 26 84" fill="none" stroke="${pick("#f8fafc", "light")}" stroke-width="1.6" stroke-opacity="0.55"/>
+      <circle cx="122" cy="40" r="5" fill="${pick("#e2e8f0", "light")}"/>`,
+      css
+    };
+  }
   return {
     markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
     <defs>
-      <clipPath id="${idClip}"><circle cx="80" cy="74" r="40"/></clipPath>
+      <clipPath id="${idClip}"><circle cx="80" cy="74" r="42"/></clipPath>
     </defs>
-    <circle cx="80" cy="74" r="46" stroke="${tokens.accent}" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="4 4"/>
-    <circle cx="80" cy="74" r="40" fill="${tokens.bg}" stroke="${tokens.accentSecondary}" stroke-width="2"/>
+    <circle cx="24" cy="30" r="1.5" fill="${pick("#e2e8f0", "light")}" fill-opacity="0.7"/>
+    <circle cx="136" cy="38" r="1.3" fill="${pick("#bae6fd", "light")}" fill-opacity="0.6"/>
+    <circle cx="28" cy="116" r="1.2" fill="${pick("#e2e8f0", "light")}" fill-opacity="0.5"/>
+    <circle cx="132" cy="118" r="1.6" fill="${pick("#bae6fd", "light")}" fill-opacity="0.6"/>
+    <circle cx="80" cy="74" r="47" fill="none" stroke="${pick("#38bdf8", "primary")}" stroke-opacity="0.22" stroke-width="2"/>
+    <circle cx="80" cy="74" r="42" fill="${pick("#0284c7", "primary")}"/>
     <g clip-path="url(#${idClip})">
+      <circle cx="62" cy="56" r="36" fill="${pick("#0ea5e9", "light")}" fill-opacity="0.32"/>
+      <path d="M36 46 C46 40 58 38 66 44 C72 50 70 60 63 66 C56 70 50 72 52 78 C55 82 62 84 65 92 C66 100 58 112 52 114 C46 112 45 96 42 86 C38 78 32 72 34 62 Z" fill="${pick("#22c55e", "accent")}"/>
+      <path d="M40 48 C48 44 56 44 62 48 C64 54 58 60 52 62 C44 62 40 56 40 48 Z" fill="${pick("#4ade80", "warm")}" fill-opacity="0.65"/>
+      <path d="M84 42 C96 36 114 40 124 50 C128 58 124 68 114 70 C106 72 102 68 96 68 C88 68 82 62 82 54 Z" fill="${pick("#22c55e", "accent")}"/>
+      <path d="M90 72 C102 70 112 76 114 88 C116 98 108 110 100 112 C94 110 92 98 90 88 C86 82 86 76 90 72 Z" fill="${pick("#22c55e", "accent")}"/>
+      <path d="M94 76 C102 76 108 82 108 90 C104 94 98 92 94 86 Z" fill="${pick("#4ade80", "warm")}" fill-opacity="0.6"/>
+      <path d="M58 32 C68 28 92 28 102 32 C98 38 88 40 80 40 C70 40 62 38 58 32 Z" fill="${pick("#e0f2fe", "light")}" fill-opacity="0.88"/>
       <g${clsOrbit}>
-        <ellipse cx="70" cy="64" rx="16" ry="10" fill="${tokens.accent}" fill-opacity="0.72"/>
-        <ellipse cx="96" cy="86" rx="13" ry="12" fill="${tokens.accent}" fill-opacity="0.62"/>
-        <ellipse cx="114" cy="64" rx="16" ry="10" fill="${tokens.accent}" fill-opacity="0.72"/>
-        <ellipse cx="140" cy="86" rx="13" ry="12" fill="${tokens.accent}" fill-opacity="0.62"/>
+        <rect x="46" y="60" width="24" height="5.5" rx="2.75" fill="#ffffff" fill-opacity="0.45"/>
+        <rect x="88" y="84" width="22" height="5" rx="2.5" fill="#ffffff" fill-opacity="0.38"/>
+        <rect x="64" y="96" width="18" height="4.5" rx="2.25" fill="#ffffff" fill-opacity="0.32"/>
       </g>
-      <ellipse cx="80" cy="74" rx="40" ry="14" stroke="${tokens.accentSecondary}" stroke-opacity="0.35" stroke-width="1.2"/>
-      <ellipse cx="80" cy="74" rx="16" ry="40" stroke="${tokens.accentSecondary}" stroke-opacity="0.35" stroke-width="1.2"/>
+      <circle cx="96" cy="92" r="44" fill="${pick("#0369a1", "dark")}" fill-opacity="0.22"/>
     </g>
-    <circle cx="80" cy="74" r="40" stroke="${tokens.accentSecondary}" stroke-width="2"/>`,
+    <circle cx="80" cy="74" r="42" fill="none" stroke="${pick("#38bdf8", "light")}" stroke-width="1.8" stroke-opacity="0.65"/>`,
     css
   };
 }
-function renderCustomPixelEmblem(emblem, ctx) {
+function renderGamepad(ctx, variant, paletteId) {
   const { tokens, mode, blockId, animations } = ctx;
+  const pick = createColorPicker(paletteId, tokens);
+  const idPulse = defsId(blockId, mode, "pad-pulse");
+  const idFloat = defsId(blockId, mode, "pad-float");
+  const css = animations ? `@keyframes ${idPulse}-kf { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes ${idFloat}-kf { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+.${idPulse} { animation: ${idPulse}-kf 1.8s ease-in-out infinite; }
+.${idFloat} { animation: ${idFloat}-kf 2.8s ease-in-out infinite; }` : "";
+  const clsPulse = animations ? ` class="${idPulse}"` : "";
+  const clsFloat = animations ? ` class="${idFloat}"` : "";
+  if (variant === "alt") {
+    return {
+      markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+      <g${clsFloat}>
+        <path d="M40 50 H120 C134 50 142 74 138 100 C135 112 124 116 116 106 L104 92 H56 L44 106 C36 116 25 112 22 100 C18 74 26 50 40 50 Z" fill="${pick("#1e293b", "dark")}" stroke="${pick("#64748b", "secondary")}" stroke-width="2"/>
+        <rect x="64" y="52" width="32" height="5" rx="2.5" fill="${pick("#22d3ee", "primary")}"${clsPulse}/>
+        <circle cx="52" cy="72" r="9" fill="${pick("#0f172a", "dark")}" stroke="${pick("#64748b", "secondary")}" stroke-width="2"/>
+        <circle cx="52" cy="72" r="5" fill="${pick("#475569", "secondary")}"/>
+        <circle cx="96" cy="84" r="8" fill="${pick("#0f172a", "dark")}" stroke="${pick("#64748b", "secondary")}" stroke-width="2"/>
+        <circle cx="96" cy="84" r="4" fill="${pick("#475569", "secondary")}"/>
+        <rect x="62" y="79" width="6" height="14" rx="2" fill="${pick("#334155", "secondary")}"/>
+        <rect x="58" y="83" width="14" height="6" rx="2" fill="${pick("#334155", "secondary")}"/>
+        <circle cx="112" cy="66" r="3.5" fill="${pick("#facc15", "warm")}"/>
+        <circle cx="120" cy="73" r="3.5" fill="${pick("#f43f5e", "accent")}"/>
+        <circle cx="104" cy="73" r="3.5" fill="${pick("#38bdf8", "primary")}"/>
+        <circle cx="112" cy="80" r="3.5" fill="${pick("#4ade80", "primary")}"/>
+      </g>`,
+      css
+    };
+  }
+  return {
+    markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+    <g${clsFloat}>
+      <rect x="46" y="42" width="18" height="8" rx="3" fill="${pick("#64748b", "secondary")}"/>
+      <rect x="96" y="42" width="18" height="8" rx="3" fill="${pick("#64748b", "secondary")}"/>
+      <rect x="18" y="48" width="124" height="56" rx="28" fill="${pick("#cbd5e1", "light")}" stroke="${pick("#64748b", "secondary")}" stroke-width="2"/>
+      <rect x="34" y="60" width="92" height="32" rx="16" fill="${pick("#94a3b8", "secondary")}" fill-opacity="0.35"/>
+      <rect x="42" y="64" width="8" height="24" rx="2" fill="${pick("#1e293b", "dark")}"/>
+      <rect x="34" y="72" width="24" height="8" rx="2" fill="${pick("#1e293b", "dark")}"/>
+      <rect x="68" y="76" width="10" height="4.5" rx="2" fill="${pick("#334155", "dark")}" transform="rotate(-24 73 78)"/>
+      <rect x="82" y="76" width="10" height="4.5" rx="2" fill="${pick("#334155", "dark")}" transform="rotate(-24 87 78)"/>
+      <circle cx="110" cy="65" r="5" fill="${pick("#38bdf8", "primary")}"/>
+      <circle cx="121" cy="76" r="5" fill="${pick("#f43f5e", "accent")}"/>
+      <circle cx="99" cy="76" r="5" fill="${pick("#4ade80", "warm")}"/>
+      <circle cx="110" cy="87" r="5" fill="${pick("#facc15", "warm")}"/>
+    </g>`,
+    css
+  };
+}
+function renderArcadeMob(ctx, variant, paletteId) {
+  const { tokens, mode, blockId, animations } = ctx;
+  const pick = createColorPicker(paletteId, tokens);
+  const idHover = defsId(blockId, mode, "mob-hover");
+  const idLaser = defsId(blockId, mode, "mob-laser");
+  const css = animations ? `@keyframes ${idHover}-kf { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
+@keyframes ${idLaser}-kf { 0% { transform: translateY(0px); opacity: 1; } 100% { transform: translateY(18px); opacity: 0; } }
+.${idHover} { animation: ${idHover}-kf 2.2s ease-in-out infinite; }
+.${idLaser} { animation: ${idLaser}-kf 1.2s linear infinite; }` : "";
+  const clsHover = animations ? ` class="${idHover}"` : "";
+  const clsLaser = animations ? ` class="${idLaser}"` : "";
+  if (variant === "alt") {
+    const alien = pick("#4ade80", "primary");
+    return {
+      markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+      <g${clsHover}>
+        <path d="M50 34 h8 v8 h-8 z M102 34 h8 v8 h-8 z M58 42 h8 v8 h-8 z M94 42 h8 v8 h-8 z M42 50 h76 v16 h-76 z M34 66 h16 v24 h-16 z M58 66 h44 v20 h-44 z M110 66 h16 v24 h-16 z M50 86 h16 v10 h-16 z M94 86 h16 v10 h-16 z" fill="${alien}"/>
+        <rect x="58" y="54" width="10" height="10" fill="${tokens.surfaceAlt}"/>
+        <rect x="92" y="54" width="10" height="10" fill="${tokens.surfaceAlt}"/>
+      </g>
+      <rect x="78" y="102" width="4" height="14" rx="2" fill="${pick("#facc15", "warm")}"${clsLaser}/>`,
+      css
+    };
+  }
+  return {
+    markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+    <g${clsHover}>
+      <path d="M38 112 V72 C38 42 56 26 80 26 C104 26 122 42 122 72 V112 L108 100 L94 112 L80 100 L66 112 L52 100 Z" fill="${pick("#ff2a85", "accent")}"/>
+      <ellipse cx="64" cy="68" rx="10" ry="12" fill="${pick("#ffffff", "light")}"/>
+      <ellipse cx="96" cy="68" rx="10" ry="12" fill="${pick("#ffffff", "light")}"/>
+      <circle cx="67" cy="70" r="5.5" fill="${pick("#0ea5e9", "primary")}"/>
+      <circle cx="99" cy="70" r="5.5" fill="${pick("#0ea5e9", "primary")}"/>
+    </g>`,
+    css
+  };
+}
+function renderRpgCrest(ctx, variant, paletteId) {
+  const { tokens, mode, blockId, animations } = ctx;
+  const pick = createColorPicker(paletteId, tokens);
+  const idShine = defsId(blockId, mode, "rpg-shine");
+  const css = animations ? `@keyframes ${idShine}-kf { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.${idShine} { animation: ${idShine}-kf 2.1s ease-in-out infinite; }` : "";
+  const clsShine = animations ? ` class="${idShine}"` : "";
+  if (variant === "alt") {
+    return {
+      markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+      <path d="M80 22 L124 36 V74 C124 100 104 116 80 128 C56 116 36 100 36 74 V36 Z" fill="${pick("#312e81", "dark")}" stroke="${pick("#facc15", "warm")}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M80 30 L114 41 V72 C114 93 99 107 80 117 Z" fill="${pick("#6366f1", "accent")}" fill-opacity="0.38"/>
+      <polygon points="80,46 96,74 80,102 64,74" fill="${pick("#22d3ee", "primary")}"${clsShine}/>
+      <polygon points="80,54 88,74 80,94 72,74" fill="${pick("#e0f2fe", "light")}" fill-opacity="0.78"/>`,
+      css
+    };
+  }
+  return {
+    markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+    <g transform="translate(80 74) rotate(45)">
+      <path d="M-8 -48 L0 -60 L8 -48 V12 H-8 Z" fill="${pick("#e2e8f0", "light")}"/>
+      <path d="M0 -60 L8 -48 V12 H0 Z" fill="${pick("#94a3b8", "secondary")}"/>
+      <rect x="-24" y="12" width="48" height="9" rx="4" fill="${pick("#facc15", "warm")}"/>
+      <rect x="-6" y="21" width="12" height="22" rx="3" fill="${pick("#b45309", "accent")}"/>
+      <circle cx="0" cy="46" r="7" fill="${pick("#38bdf8", "primary")}"${clsShine}/>
+    </g>
+    <path d="M118 32 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3 z" fill="${pick("#fde047", "warm")}"${clsShine}/>`,
+    css
+  };
+}
+function renderSynthTape(ctx, variant, paletteId) {
+  const { tokens, mode, blockId, animations } = ctx;
+  const pick = createColorPicker(paletteId, tokens);
+  const idSpin = defsId(blockId, mode, "media-spin");
+  const idSpin2 = defsId(blockId, mode, "media-spin2");
+  const css = animations ? variant === "alt" ? `@keyframes ${idSpin}-kf { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.${idSpin} { transform-origin: 76px 74px; animation: ${idSpin}-kf 5s linear infinite; }` : `@keyframes ${idSpin}-kf { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.${idSpin} { transform-origin: 58px 74px; animation: ${idSpin}-kf 3.2s linear infinite; }
+.${idSpin2} { transform-origin: 102px 74px; animation: ${idSpin}-kf 3.2s linear infinite; }` : "";
+  const clsSpin = animations ? ` class="${idSpin}"` : "";
+  const clsSpin2 = animations ? ` class="${idSpin2}"` : "";
+  if (variant === "alt") {
+    return {
+      markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+      <g${clsSpin}>
+        <circle cx="76" cy="74" r="46" fill="${pick("#18181b", "dark")}" stroke="${pick("#3f3f46", "secondary")}" stroke-width="2"/>
+        <circle cx="76" cy="74" r="36" fill="none" stroke="${pick("#52525b", "secondary")}" stroke-width="1" stroke-opacity="0.5"/>
+        <circle cx="76" cy="74" r="28" fill="none" stroke="${pick("#52525b", "secondary")}" stroke-width="1" stroke-opacity="0.45"/>
+        <circle cx="76" cy="74" r="18" fill="${pick("#ff2a85", "accent")}"/>
+        <rect x="64" y="65" width="24" height="4" rx="2" fill="${pick("#facc15", "warm")}"/>
+        <circle cx="76" cy="74" r="5" fill="${tokens.surfaceAlt}"/>
+      </g>
+      <circle cx="128" cy="34" r="7" fill="${pick("#94a3b8", "secondary")}"/>
+      <path d="M128 34 L112 96 L104 102" fill="none" stroke="${pick("#e2e8f0", "light")}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+      css
+    };
+  }
+  return {
+    markup: `<rect x="0" y="0" width="160" height="148" rx="14" fill="${tokens.surfaceAlt}" stroke="${tokens.border}" stroke-width="1"/>
+    <rect x="20" y="34" width="120" height="80" rx="8" fill="${pick("#1e293b", "dark")}" stroke="${pick("#64748b", "secondary")}" stroke-width="2"/>
+    <rect x="28" y="42" width="104" height="14" rx="3" fill="${pick("#ff2a85", "accent")}"/>
+    <rect x="28" y="56" width="104" height="6" fill="${pick("#facc15", "warm")}"/>
+    <rect x="34" y="62" width="92" height="26" rx="4" fill="${pick("#0f172a", "dark")}"/>
+    <g${clsSpin}>
+      <circle cx="58" cy="74" r="9" fill="${pick("#f8fafc", "light")}"/>
+      <line x1="58" y1="67" x2="58" y2="81" stroke="${pick("#0f172a", "dark")}" stroke-width="2.5"/>
+      <line x1="51" y1="74" x2="65" y2="74" stroke="${pick("#0f172a", "dark")}" stroke-width="2.5"/>
+    </g>
+    <g${clsSpin2}>
+      <circle cx="102" cy="74" r="9" fill="${pick("#f8fafc", "light")}"/>
+      <line x1="102" y1="67" x2="102" y2="81" stroke="${pick("#0f172a", "dark")}" stroke-width="2.5"/>
+      <line x1="95" y1="74" x2="109" y2="74" stroke="${pick("#0f172a", "dark")}" stroke-width="2.5"/>
+    </g>
+    <path d="M40 114 L46 98 H114 L120 114 Z" fill="${pick("#0f172a", "dark")}"/>
+    <circle cx="54" cy="107" r="2.5" fill="${pick("#38bdf8", "primary")}"/>
+    <circle cx="106" cy="107" r="2.5" fill="${pick("#38bdf8", "primary")}"/>`,
+    css
+  };
+}
+function renderCustomPixelEmblem(emblem, ctx, styleOverride) {
+  const { tokens, mode, blockId, animations } = ctx;
+  const tileStyle = styleOverride ?? emblem.renderStyle ?? "mosaic";
   const px = 8;
   const ox = 16;
   const oy = 10;
@@ -344,9 +1459,19 @@ function renderCustomPixelEmblem(emblem, ctx) {
       if (key === ".") continue;
       const color = emblem.palette[key];
       if (!color) continue;
-      cells.push(
-        `<rect x="${ox + col * px}" y="${oy + row * px}" width="${px}" height="${px}" fill="${color}"/>`
-      );
+      const cx = ox + col * px;
+      const cy = oy + row * px;
+      if (tileStyle === "mosaic") {
+        cells.push(
+          `<rect x="${cx + 0.55}" y="${cy + 0.55}" width="6.9" height="6.9" rx="1.8" fill="${color}"/><rect x="${cx + 1.5}" y="${cy + 1.35}" width="2.2" height="1.4" rx="0.6" fill="#ffffff" fill-opacity="0.22"/>`
+        );
+      } else if (tileStyle === "smooth") {
+        cells.push(
+          `<rect x="${cx + 0.7}" y="${cy + 0.7}" width="6.6" height="6.6" rx="3.3" fill="${color}"/>`
+        );
+      } else {
+        cells.push(`<rect x="${cx}" y="${cy}" width="${px}" height="${px}" fill="${color}"/>`);
+      }
     }
   }
   const effectId = defsId(blockId, mode, `custom-${emblem.effect}`);
@@ -355,7 +1480,7 @@ function renderCustomPixelEmblem(emblem, ctx) {
   if (animations && emblem.effect !== "none") {
     groupAttr = ` class="${effectId}"`;
     if (emblem.effect === "glow") {
-      css = `@keyframes ${effectId}-kf { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+      css = `@keyframes ${effectId}-kf { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
 .${effectId} { animation: ${effectId}-kf 2s ease-in-out infinite; }`;
     } else if (emblem.effect === "twinkle") {
       css = `@keyframes ${effectId}-kf { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
@@ -373,30 +1498,64 @@ function renderCustomPixelEmblem(emblem, ctx) {
     css
   };
 }
+function defaultStyleForBuiltin(id) {
+  if (id === "volcano") return "pixel-8bit";
+  if (id === "heart") return "mosaic";
+  return "clean";
+}
+function renderBuiltinClean(id, ctx, variant, paletteId) {
+  switch (id) {
+    case "pc-rgb":
+      return renderPcRgb(ctx, variant, paletteId);
+    case "rocket":
+      return renderRocket(ctx, variant, paletteId);
+    case "coffee":
+      return renderCoffee(ctx, variant, paletteId);
+    case "terminal-cat":
+      return renderTerminalCat(ctx, variant, paletteId);
+    case "globe":
+      return renderGlobe(ctx, variant, paletteId);
+    case "heart":
+      return renderCleanHeart(ctx, variant, paletteId);
+    case "gamepad":
+      return renderGamepad(ctx, variant, paletteId);
+    case "arcade-mob":
+      return renderArcadeMob(ctx, variant, paletteId);
+    case "rpg-crest":
+      return renderRpgCrest(ctx, variant, paletteId);
+    case "synth-tape":
+      return renderSynthTape(ctx, variant, paletteId);
+    default:
+      return renderCleanVolcano(ctx, variant, paletteId);
+  }
+}
 function renderEmblemGroup(emblemId, ctx) {
   if (!emblemId) return { markup: "", css: "" };
+  const variant = ctx.emblemVariant ?? "classic";
+  const paletteId = ctx.emblemPalette ?? "classic";
   if (emblemId.startsWith("custom:")) {
     const key = emblemId.slice("custom:".length);
     const custom2 = ctx.customEmblems[key];
     if (custom2) {
-      return renderCustomPixelEmblem(custom2, ctx);
+      if (ctx.emblemStyle === "clean") {
+        const base = custom2.baseBuiltin;
+        if (base && BUILTIN_EMBLEM_IDS.includes(base)) {
+          return renderBuiltinClean(base, ctx, variant, paletteId);
+        }
+        return renderCustomPixelEmblem(custom2, ctx, "smooth");
+      }
+      const styleOverride = ctx.emblemStyle === "pixel-8bit" ? "pixel-8bit" : ctx.emblemStyle === "mosaic" ? "mosaic" : void 0;
+      return renderCustomPixelEmblem(custom2, ctx, styleOverride);
     }
-    return renderVolcano(ctx);
+    return renderCleanVolcano(ctx, variant, paletteId);
   }
-  switch (emblemId) {
-    case "pc-rgb":
-      return renderPcRgb(ctx);
-    case "rocket":
-      return renderRocket(ctx);
-    case "coffee":
-      return renderCoffee(ctx);
-    case "terminal-cat":
-      return renderTerminalCat(ctx);
-    case "globe":
-      return renderGlobe(ctx);
-    default:
-      return renderVolcano(ctx);
+  const validId = BUILTIN_EMBLEM_IDS.includes(emblemId) ? emblemId : "volcano";
+  const effectiveStyle = ctx.emblemStyle ?? defaultStyleForBuiltin(validId);
+  if (effectiveStyle === "pixel-8bit" || effectiveStyle === "mosaic") {
+    const blueprint = getBuiltinPixelEmblem(validId, variant, paletteId, ctx.tokens);
+    return renderCustomPixelEmblem(blueprint, ctx, effectiveStyle);
   }
+  return renderBuiltinClean(validId, ctx, variant, paletteId);
 }
 
 // ../packages/core/src/github/types.ts
@@ -506,6 +1665,114 @@ function pickFonts(fontStyle) {
 }
 function getModeTokens(theme, mode) {
   return mode === "dark" ? theme.dark : theme.light;
+}
+
+// ../packages/core/src/renderers/achievements.ts
+var TIER_COLORS = {
+  platinum: { main: "#22d3ee", light: "#a5f3fc", label: "PLATINUM" },
+  gold: { main: "#f59e0b", light: "#fde047", label: "GOLD" },
+  silver: { main: "#94a3b8", light: "#e2e8f0", label: "SILVER" },
+  bronze: { main: "#ea580c", light: "#fdba74", label: "BRONZE" }
+};
+function renderBadgeIcon(icon, color) {
+  switch (icon) {
+    case "star":
+      return `<path d="M12 2.5 L14.9 8.4 L21.4 9.3 L16.7 13.9 L17.8 20.4 L12 17.3 L6.2 20.4 L7.3 13.9 L2.6 9.3 L9.1 8.4 Z" fill="${color}"/>`;
+    case "flame":
+      return `<path d="M12.5 2.5 C13.5 7 18 9.2 18 14 A6 6 0 0 1 6 14 C6 10.5 8 8.2 9.8 6.5 C9.8 8.5 11 9.5 11.2 9.5 C12 7.5 12.2 5 12.5 2.5 Z" fill="${color}"/>`;
+    case "shield":
+      return `<path d="M12 2.5 L20 5.8 V11.8 C20 16.4 16.6 19.8 12 21.5 C7.4 19.8 4 16.4 4 11.8 V5.8 Z" fill="${color}"/>`;
+    case "code":
+      return `<path d="M8.5 7 L3.5 12 L8.5 17 M15.5 7 L20.5 12 L15.5 17 M13.5 5 L10.5 19" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    case "crown":
+      return `<path d="M3 18 L5 7 L9.5 11.5 L12 5.5 L14.5 11.5 L19 7 L21 18 Z" fill="${color}" stroke="${color}" stroke-width="1" stroke-linejoin="round"/>`;
+    default:
+      return `<path d="M7 4 H17 V9 A5 5 0 0 1 7 9 Z M9 14 H15 V17 H9 Z M6 17 H18 V20 H6 Z M4 6 H7 V9 C5 9 4 8 4 6 Z M20 6 H17 V9 C19 9 20 8 20 6 Z" fill="${color}"/>`;
+  }
+}
+function renderAchievementsMode(block, ctx, mode) {
+  const t = ctx.theme[mode];
+  const fonts = pickFonts(ctx.theme.fontStyle);
+  const anim = ctx.theme.animations;
+  const rx = ctx.theme.radiusPx;
+  const items = block.items.slice(0, 6);
+  const idShine = defsId(block.id, mode, "ach-shine");
+  const css = [
+    anim ? `@keyframes ${idShine}-kf { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } }
+.${idShine} { animation: ${idShine}-kf 2.2s ease-in-out infinite; }` : "",
+    reducedMotionCss(anim)
+  ].filter(Boolean).join("\n");
+  if (block.style === "medal-row") {
+    const height2 = 166;
+    const gap = 12;
+    const padX = 24;
+    const innerW = 900 - padX * 2;
+    const cardW2 = (innerW - gap * (items.length - 1)) / Math.max(1, items.length);
+    const cards2 = items.map((item, i) => {
+      const tier = TIER_COLORS[item.tier];
+      const x = padX + i * (cardW2 + gap);
+      const cx = x + cardW2 / 2;
+      const unlocked = item.progress >= 100;
+      return `<rect x="${x.toFixed(1)}" y="54" width="${cardW2.toFixed(1)}" height="92" rx="10" fill="${t.surfaceAlt}" stroke="${unlocked ? tier.main : t.border}" stroke-opacity="${unlocked ? "0.6" : "1"}" stroke-width="1.2"/>
+  <circle cx="${cx.toFixed(1)}" cy="82" r="18" fill="${tier.main}" fill-opacity="0.18" stroke="${tier.main}" stroke-width="1.5"${unlocked && anim ? ` class="${idShine}"` : ""}/>
+  <g transform="translate(${(cx - 12).toFixed(1)}, 70)">${renderBadgeIcon(item.icon, tier.light)}</g>
+  <text x="${cx.toFixed(1)}" y="118" text-anchor="middle" font-family="${fonts.heading}" font-size="11.5" font-weight="700" fill="${t.text}">${escapeXml(truncateText(item.title, Math.max(10, Math.floor(cardW2 / 7.6))))}</text>
+  <text x="${cx.toFixed(1)}" y="134" text-anchor="middle" font-family="${fonts.mono}" font-size="9" font-weight="700" fill="${tier.main}">${tier.label} \xB7 ${Math.round(item.progress)}%</text>`;
+    }).join("\n  ");
+    const body2 = `  <rect x="1" y="1" width="898" height="${height2 - 2}" rx="${rx}" fill="${t.surface}" stroke="${t.border}" stroke-width="1.5"/>
+  <text x="26" y="34" font-family="${fonts.mono}" font-size="11.5" font-weight="700" letter-spacing="0.08em" fill="${t.accent}">${escapeXml(truncateText(block.heading || "ACHIEVEMENTS", 42))}</text>
+  <text x="874" y="34" text-anchor="end" font-family="${fonts.mono}" font-size="10.5" fill="${t.textMuted}">${items.filter((x) => x.progress >= 100).length}/${items.length} UNLOCKED</text>
+  ${cards2}`;
+    return {
+      svg: svgDoc({ width: 900, height: height2, title: block.heading, style: css, body: body2 }),
+      height: height2
+    };
+  }
+  const rows = Math.ceil(items.length / 2);
+  const height = 72 + rows * 78 + (rows - 1) * 12;
+  const cardW = 418;
+  const cards = items.map((item, i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const x = 26 + col * (cardW + 12);
+    const y = 54 + row * 90;
+    const tier = TIER_COLORS[item.tier];
+    const unlocked = item.progress >= 100;
+    const barW = 310;
+    const fillW = Math.round(barW * Math.max(0, Math.min(100, item.progress)) / 100);
+    return `<rect x="${x}" y="${y}" width="${cardW}" height="78" rx="10" fill="${t.surfaceAlt}" stroke="${unlocked ? tier.main : t.border}" stroke-opacity="${unlocked ? "0.62" : "1"}" stroke-width="1.2"/>
+  <rect x="${x + 14}" y="${y + 15}" width="48" height="48" rx="12" fill="${tier.main}" fill-opacity="0.16" stroke="${tier.main}" stroke-opacity="0.55" stroke-width="1.2"${unlocked && anim ? ` class="${idShine}"` : ""}/>
+  <g transform="translate(${x + 26}, ${y + 27})">${renderBadgeIcon(item.icon, tier.light)}</g>
+  <text x="${x + 76}" y="${y + 28}" font-family="${fonts.heading}" font-size="13.5" font-weight="700" fill="${t.text}">${escapeXml(truncateText(item.title, 26))}</text>
+  <rect x="${x + cardW - 76}" y="${y + 14}" width="62" height="16" rx="4" fill="${tier.main}" fill-opacity="0.16"/>
+  <text x="${x + cardW - 45}" y="${y + 25}" text-anchor="middle" font-family="${fonts.mono}" font-size="8.2" font-weight="800" fill="${tier.main}">${tier.label}</text>
+  <text x="${x + 76}" y="${y + 45}" font-family="${fonts.body}" font-size="11" fill="${t.textMuted}">${escapeXml(truncateText(item.subtitle, 40))}</text>
+  <rect x="${x + 76}" y="${y + 56}" width="${barW}" height="6" rx="3" fill="${t.bg}" stroke="${t.border}" stroke-width="0.6"/>
+  <rect x="${x + 76}" y="${y + 56}" width="${fillW}" height="6" rx="3" fill="${tier.main}"/>`;
+  }).join("\n  ");
+  const body = `  <rect x="1" y="1" width="898" height="${height - 2}" rx="${rx}" fill="${t.surface}" stroke="${t.border}" stroke-width="1.5"/>
+  <text x="26" y="34" font-family="${fonts.mono}" font-size="11.5" font-weight="700" letter-spacing="0.08em" fill="${t.accent}">${escapeXml(truncateText(block.heading || "ACHIEVEMENTS", 42))}</text>
+  <text x="874" y="34" text-anchor="end" font-family="${fonts.mono}" font-size="10.5" fill="${t.textMuted}">${items.filter((x) => x.progress >= 100).length}/${items.length} UNLOCKED</text>
+  ${cards}`;
+  return {
+    svg: svgDoc({ width: 900, height, title: block.heading, style: css, body }),
+    height
+  };
+}
+function renderAchievements(block, ctx) {
+  const dark = renderAchievementsMode(block, ctx, "dark");
+  const light = renderAchievementsMode(block, ctx, "light");
+  return [
+    {
+      assetKey: block.id,
+      filenameBase: block.id,
+      width: 900,
+      height: dark.height,
+      dark: dark.svg,
+      light: light.svg,
+      alt: `${block.heading || "Achievements"} \u2014 ${block.items.length} badges`
+    }
+  ];
 }
 
 // ../packages/core/src/renderers/code-card.ts
@@ -882,7 +2149,10 @@ function renderOne2(block, ctx, mode) {
     mode,
     blockId: block.id,
     animations: anim,
-    customEmblems: ctx.customEmblems
+    customEmblems: ctx.customEmblems,
+    emblemStyle: block.emblemStyle,
+    emblemPalette: block.emblemPalette,
+    emblemVariant: block.emblemVariant
   });
   const style = [emblem.css, reducedMotionCss(anim)].filter(Boolean).join("\n");
   const body = `  <rect x="1" y="1" width="898" height="178" rx="${ctx.theme.radiusPx}" fill="${t.surface}" stroke="${t.border}" stroke-width="1.5"/>
@@ -1058,6 +2328,650 @@ function renderGitHubStats(block, ctx) {
   ];
 }
 
+// ../packages/core/src/svg/stipple-assets.ts
+var LINUX_TUX_256_B64 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf////gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB///////gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB///////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////////4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/////////4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/////////gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/////////4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//////////gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/////////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/////////4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH//////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////////4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/////gf///gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//P//8AH//+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/gP//gAP//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8Af/8AAf//gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/gA//gAA//+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+AD/+AAD//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwAH/wAAP//gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AAf/AAAf/+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8fB/8D+B//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPz+H/gf8H//gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/f8f+D/4P/+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD9/w/4P/g//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP3/j/g//D//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/f+P+H/8P//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD9/4/4f/w//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPz/n/h/+D//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/P///n/4P//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8f4A///g//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP4+AAD/+D//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/hwAAB/wP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+GAAAD/h//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH8wAAAD////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf+AAAAD////gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/gAAAAB///+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH8AAAAAA///4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfgAAAAAA///gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB8AAAAAAB//+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHwAAAAAAD//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeAAAAAAAP//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4AAAAAAg///AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHwAAAAAHD//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfgAAAAA8P//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/AAAAAPB///gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH+AAAAHwH//+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf8AAAD8Af//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/4AAA+AH///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/wAA/AB////gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/wA/wA////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////8APz///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///+AD+P///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/n+AA/wf///gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/+AAAP8B///+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHz8AAD+AH///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfH4AA/gAP///4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8P4Af8AAf///gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfw/4P/AAB////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+B///4AAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP4H//+AAAH///4AAAAAAAAAAAAAAAAAAAAAAAAAAAAB/gP//wAAAf///gAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8Af/+AAAA////AAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wA//gAAAB///+AAAAAAAAAAAAAAAAAAAAAAAAAAAAH+AB/8AAAAH///4AAAAAAAAAAAAAAAAAAAAAAAAAAAA/4AD/gAAAAP///wAAAAAAAAAAAAAAAAAAAAAAAAAAAD/AAD4AAAAA////AAAAAAAAAAAAAAAAAAAAAAAAAAAAf8AAAAAAAAB///+AAAAAAAAAAAAAAAAAAAAAAAAAAAD/gAAAAAAAAH///8AAAAAAAAAAAAAAAAAAAAAAAAAAAP+AAAAAAAAAf///wAAAAAAAAAAAAAAAAAAAAAAAAAAB/wAAAAAAAAA////gAAAAAAAAAAAAAAAAAAAAAAAAAAP/AAAAAAAAAD////AAAAAAAAAAAAAAAAAAAAAAAAAAA/4AAAAAAAAAP///+AAAAAAAAAAAAAAAAAAAAAAAAAAH/gAAAAAAAAAf///4AAAAAAAAAAAAAAAAAAAAAAAAAA/+AAAAAAAAAB////wAAAAAAAAAAAAAAAAAAAAAAAAAD/wAAAAAAAAAH////gAAAAAAAAAAAAAAAAAAAAAAAAAf/AAAAAAAAAAf////AAAAAAAAAAAAAAAAAAAAAAAAAD/8AAAAAAAAAA////+AAAAAAAAAAAAAAAAAAAAAAAAAf/wAAAAAAAAAD////4AAAAAAAAAAAAAAAAAAAAAAAAD//AAAAAAAAAAP////wAAAAAAAAAAAAAAAAAAAAAAAAP/4AAAAAAAAAAf////gAAAAAAAAAAAAAAAAAAAAAAAB//gAAAAAAAAAB////+AAAAAAAAAAAAAAAAAAAAAAAAP/+AAAAAAAAAAD////8AAAAAAAAAAAAAAAAAAAAAAAA//wAAAAAAAAAAP////4AAAAAAAAAAAAAAAAAAAAAAAH//AAAAAAAAAAAf////gAAAAAAAAAAAAAAAAAAAAAAAf/8AAAAAAAAAAB/////AAAAAAAAAAAAAAAAAAAAAAAD//gAAAAAAAAAAD////+AAAAAAAAAAAAAAAAAAAAAAAP/+AAAAAAAAAAAP////4AAAAAAAAAAAAAAAAAAAAAAB//4AAAAAAAAAAAf////wAAAAAAAAAAAAAAAAAAAAAAH//gAAAAAAAAAAB/////AAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAD////+AAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAP////4AAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAf////wAAAAAAAAAAAAAAAAAAAAAB//4AAAAAAAAAAAB/////AAAAAAAAAAAAAAAAAAAAAAH//gAAAAAAAAAAAD////+AAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAP////4AAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAf////gAAAAAAAAAAAAAAAAAAAAAP/+AAAAAAAAAAAAB/////AAAAAAAAAAAAAAAAAAAAAB//4AAAAAAAAAAAAH////8AAAAAAAAAAAAAAAAAAAAAH//AAAAAAAAAAAAAP////wAAAAAAAAAAAAAAAAAAAAAf/8AAAAAAAAAAAAA/////gAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAD////+AAAAAAAAAAAAAAAAAAAAAP/+AAAAAAAAAAAAAP////4AAAAAAAAAAAAAAAAAAAAB//4AAAAAAAAAAAAAf////wAAAAAAAAAAAAAAAAAAAAH//gAAAAAAAAAAAAB/////AAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAH////8AAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAf////4AAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAB/////gAAAAAAAAAAAAAAAAAAAB//8AAAAAAAAAAAAAH////+AAAAAAAAAAAAAAAAAAAAH//gAAAAAAAAAAAAAf////4AAAAAAAAAAAAAAAAAAAA//+AAAAAAAAAAAAAB/////gAAAAAAAAAAAAAAAAAAAD//4AAAAAAAAAAAAAH/////AAAAAAAAAAAAAAAAAAAAf//gAAAAAAAAAAAAAf////8AAAAAAAAAAAAAAAAAAAB//+AAAAAAAAAAAAAB/////wAAAAAAAAAAAAAAAAAAAP//4AAAAAAAAAAAAAH/////AAAAAAAAAAAAAAAAAAAB///AAAAAAAAAAAAAAf////8AAAAAAAAAAAAAAAAAAAH//8AAAAAAAAAAAAAB/////wAAAAAAAAAAAAAAAAAAA///wAAAAAAAAAAAAAH/////gAAAAAAAAAAAAAAAAAAD///AAAAAAAAAAAAAAf////+AAAAAAAAAAAAAAAAAAAP//8AAAAAAAAAAAAAB/////4AAAAAAAAAAAAAAAAAAB///wAAAAAAAAAAAAAH/////gAAAAAAAAAAAAAAAAAAH///AAAAAAAAAAAAAAf////+AAAAAAAAAAAAAAAAAAAf//8AAAAAAAAAAAAAB/////4AAAAAAAAAAAAAAAAAAB///wAAAAAAAAAAAAAH/////gAAAAAAAAAAAAAAAAAAH///AAAAAAAAAAAAAAf////+AAAAAAAAAAAAAAAAAAAf//8AAAAAAAAAAAAAB/////4AAAAAAAAAAAAAAAAAAB///wAAAAAAAAAAAAAH/////gAAAAAAAAAAAAAAAAAAH///AAAAAAAAAAAAAAf////+AAAAAAAAAAAAAAAAAAAf//8AAAAAAAAAAAAAB/////4AAAAAAAAAAAAAAAAAAB///wAAAAAAAAAAAAAH/////gAAAAAAAAAAAAAAAAAAH///AAAAAAAAAAAAAAf////+AAAAAAAAAAAAAAAAAAAcD/8AAAAAAAAAAAAAB/////wAAAAAAAAAAAAAAAAAABgD/wAAAAAAAAAAAAAH/////AAAAAAAAAAAAAAAAAAAGAH/gAAAAAAAAAAAAP/////4AAAAAAAAAAAAAAAAAAAwAP+AAAAAAAAAAAAD//////gAAAAAAAAAAAAAAAAAACAAf4AAAAAAAAAAAAf/////8AAAAAAAAAAAAAAAAAAAYAA/wAAAAAAAAAAAB4f////gAAAAAAAAAAAAAAAAAABgAB/gAAAAAAAAAAAPB////8AAAAAAAAAAAAAAAAAAAOAAD/AAAAAAAAAAAA8D////wAAAAAAAAAAAAAAAAAAA4AAH+AAAAAAAAAAADgP////+AAAAAAAAAAAAAAAAAAHAAAP8AAAAAAAAAAAOAf///n8AAAAAAAAAAAAAAAAAAcAAA/8AAAAAAAAAAA4B///8A4AAAAAAAAAAAAAAAAABwAAB/4AAAAAAAAAADgD///gBgAAAAAAAAAAAAAAAAAPAAAD/wAAAAAAAAAAMAH//8AGAAAAAAAAAAAAAAAAAB4AAAH/gAAAAAAAAAAwAP//AA4AAAAAAAAAAAAAAAAAHgAAAf/AAAAAAAAAADAAf/4ADgAAAAAAAAAAAAAAAAB8AAAA//AAAAAAAAAAMAA/+AAOAAAAAAAAAAAAAAAAA/wAAAB/+AAAAAAAAAAwAA/gAA4AAAAAAAAAAAAAAB//+AAAAH/8AAAAAAAAADAAAAAADwAAAAAAAAAAAAAAP//gAAAAP/4AAAAAAAAAMAAAAAAPAAAAAAAAAAAAAAA4BgAAAAAf/4AAAAAAAAAwAAAAAAcAAAAAAAAAAAAAAHAAAAAAAB//wAAAAAAAADgAAAAAB4AAAAAAAAAAAAAAYAAAAAAAD//gAAAAAAAAOAAAAAAHwAAAAAAAAAAAAABgAAAAAAAH//AAAAAAAAA4AAAAAAfAAAAAAAAAAAAAAHAAAAAAAAf/+AAAAAAAADgAAAAAA+AAAAAAAAAAAAAAcAAAAAAAA//8AAAAAAAAOAAAAAAD8AAAAAAAAAAAAABwAAAAAAAB//wAAAAAAAA4AAAAAAH4AAAAAAAAAAAAAHgAAAAAAAH//gAAAAAAAHwAAAAAAf4AAAAAAAAAAAAAeAAAAAAAAP/+AAAAAAAA/AAAAAAA/wAAAAAAAAAAAAB8AAAAAAAAf/4AAAAAAAH8AAAAAAB/wAAAAAAAAAAAADwAAAAAAAB//gAAAAAAA/wAAAAAAB/gAAAAAAAAAAAAPAAAAAAAAD/+AAAAAAAH/AAAAAAAAfgAAAAAAAAAAAA+AAAAAAAAH/wAAAAAAA/8AAAAAAAAPAAAAAAAAAAAAD4AAAAAAAAf+AAAAAAAH/4AAAAAAAAOAAAAAAAAAAAAPgAAAAAAAA/wAAAAAAA//gAAAAAAAAYAAAAAAAAAAAAfAAAAAAAAB+AAAAAAAH/+AAAAAAAABwAAAAAAAAAAAB4AAAAAAAAHwAAAAAAA//4AAAAAAAAHAAAAAAAAAAAAHwAAAAAAAAPgAAAAAAH//gAAAAAAAAcAAAAAAAAAAAAeAAAAAAAAA/gAAAAAAf/+AAAAAAAABwAAAAAAAAAAAD4AAAAAAAAB/AAAAAAH//wAAAAAAAAPAAAAAAAAAAAAPgAAAAAAAAH/AAAAAA///AAAAAAAAB4AAAAAAAAAAAA+AAAAAAAAAP/AAAAAP//8AAAAAAAAPAAAAAAAAAAAADwAAAAAAAAA//AAAAD///wAAAAAAABwAAAAAAAAAAAAfAAAAAAAAAB/+AAAA////AAAAAAAAeAAAAAAAAAAAAB4AAAAAAAAAH/+AAB////8AAAAAAAHwAAAAAAAAAAAAHAAAAAAAAAAf/////////wAAAAAAD8AAAAAAAAAAAAA8AAAAAAAAAA//////////AAAAAAB/gAAAAAAAAAAAADgAAAAAAAAAD/////////4AAAAAA/4AAAAAAAAAAAAAOAAAAAAAAAAP/////////gAAAAAf+AAAAAAAAAAAAAA4AAAAAAAAAA/////////+AAAAAH/gAAAAAAAAAAAAADwAAAAAAAAAD/////////4AAAAB/wAAAAAAAAAAAAAAP4AAAAAAAAAP/////////gAAAAf8AAAAAAAAAAAAAAAf+AAAAAAAAA/////////+AAAAD/gAAAAAAAAAAAAAAA//gAAAAAAAH/////////4AAAAf4AAAAAAAAAAAAAAAA//4AAAAAAAf/////////wAAAH+AAAAAAAAAAAAAAAAAf/+AAAAAAB//////////AAAA/wAAAAAAAAAAAAAAAAAH//gAAAAAH/////////+AAAH8AAAAAAAAAAAAAAAAAAB//4AAAAA//////////4AAA/gAAAAAAAAAAAAAAAAAAAP//AAAAH//AAAAAAH/wAAP8AAAAAAAAAAAAAAAAAAAAB//wAAAf+AAAAAAAH/gAB/gAAAAAAAAAAAAAAAAAAAAAf/8AAD/gAAAAAAAP/AAf8AAAAAAAAAAAAAAAAAAAAAAP//AA/4AAAAAAAA//gH/gAAAAAAAAAAAAAAAAAAAAAAH//4f+AAAAAAAAB////8AAAAAAAAAAAAAAAAAAAAAAAD////wAAAAAAAAH////gAAAAAAAAAAAAAAAAAAAAAAAD///+AAAAAAAAAP///8AAAAAAAAAAAAAAAAAAAAAAAAB///wAAAAAAAAAf///gAAAAAAAAAAAAAAAAAAAAAAAAB//8AAAAAAAAAAf//4AAAAAAAAAAAAAAAAAAAAAAAAAA//gAAAAAAAAAAf/+AAAAAAAAAAAAAAAAAAAAAAAAAAAf4AAAAAAAAAAAP/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
+// ../packages/core/src/svg/stipple.ts
+var B64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+var B64_LOOKUP = new Int16Array(128).fill(-1);
+for (let i = 0; i < B64_CHARS.length; i++) {
+  B64_LOOKUP[B64_CHARS.charCodeAt(i)] = i;
+}
+function bytesToBase64(bytes) {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i] ?? 0;
+    const b = bytes[i + 1] ?? 0;
+    const c = bytes[i + 2] ?? 0;
+    const triple = a << 16 | b << 8 | c;
+    out += B64_CHARS[triple >> 18 & 63] ?? "";
+    out += B64_CHARS[triple >> 12 & 63] ?? "";
+    out += i + 1 < bytes.length ? B64_CHARS[triple >> 6 & 63] ?? "" : "=";
+    out += i + 2 < bytes.length ? B64_CHARS[triple & 63] ?? "" : "=";
+  }
+  return out;
+}
+function base64ToBytes(b64) {
+  const clean = b64.replace(/[\r\n\s]+/g, "");
+  let pad = 0;
+  if (clean.endsWith("==")) pad = 2;
+  else if (clean.endsWith("=")) pad = 1;
+  const outLen = Math.max(0, Math.floor(clean.length * 3 / 4) - pad);
+  const out = new Uint8Array(outLen);
+  let o = 0;
+  for (let i = 0; i < clean.length; i += 4) {
+    const c0 = B64_LOOKUP[clean.charCodeAt(i)] ?? 0;
+    const c1 = B64_LOOKUP[clean.charCodeAt(i + 1)] ?? 0;
+    const c2 = clean[i + 2] === "=" ? 0 : B64_LOOKUP[clean.charCodeAt(i + 2)] ?? 0;
+    const c3 = clean[i + 3] === "=" ? 0 : B64_LOOKUP[clean.charCodeAt(i + 3)] ?? 0;
+    const triple = c0 << 18 | c1 << 12 | c2 << 6 | c3;
+    if (o < outLen) out[o++] = triple >> 16 & 255;
+    if (o < outLen) out[o++] = triple >> 8 & 255;
+    if (o < outLen) out[o++] = triple & 255;
+  }
+  return out;
+}
+function pack1Bit(bits) {
+  const bytes = new Uint8Array(Math.ceil(bits.length / 8));
+  for (let i = 0; i < bits.length; i++) {
+    if ((bits[i] ?? 0) > 0) {
+      const idx = i >> 3;
+      bytes[idx] = (bytes[idx] ?? 0) | 1 << 7 - (i & 7);
+    }
+  }
+  return bytesToBase64(bytes);
+}
+function unpack1Bit(b64, count) {
+  const bytes = base64ToBytes(b64);
+  const out = new Uint8Array(count);
+  for (let i = 0; i < count; i++) {
+    out[i] = (bytes[i >> 3] ?? 0) >> 7 - (i & 7) & 1;
+  }
+  return out;
+}
+function pack2Bit(tones) {
+  const bytes = new Uint8Array(Math.ceil(tones.length / 4));
+  for (let i = 0; i < tones.length; i++) {
+    const val = Math.max(0, Math.min(3, tones[i] ?? 0));
+    const idx = i >> 2;
+    const shift = (3 - (i & 3)) * 2;
+    bytes[idx] = (bytes[idx] ?? 0) | val << shift;
+  }
+  return bytesToBase64(bytes);
+}
+function unpack2Bit(b64, count) {
+  const bytes = base64ToBytes(b64);
+  const out = new Uint8Array(count);
+  for (let i = 0; i < count; i++) {
+    const shift = (3 - (i & 3)) * 2;
+    out[i] = (bytes[i >> 2] ?? 0) >> shift & 3;
+  }
+  return out;
+}
+function decodePortraitTones(portrait) {
+  const count = portrait.size * portrait.size;
+  if (portrait.packedBits) {
+    return portrait.bitDepth === "2bit" ? unpack2Bit(portrait.packedBits, count) : unpack1Bit(portrait.packedBits, count);
+  }
+  const out = new Uint8Array(count);
+  const px = portrait.pixels ?? "";
+  for (let i = 0; i < count && i < px.length; i++) {
+    const n = Number(px[i]);
+    out[i] = n === 1 || n === 2 || n === 3 ? n : 0;
+  }
+  return out;
+}
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+function sdEllipse(x, y, cx, cy, rx, ry) {
+  const dx = (x - cx) / rx;
+  const dy = (y - cy) / ry;
+  return Math.hypot(dx, dy) - 1;
+}
+function sdSegment(px, py, ax, ay, bx, by) {
+  const vx = bx - ax;
+  const vy = by - ay;
+  const wx = px - ax;
+  const wy = py - ay;
+  const len2 = vx * vx + vy * vy;
+  const t = len2 > 0 ? clamp01((wx * vx + wy * vy) / len2) : 0;
+  return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+}
+function resampleBinaryMask(src, srcSize, dstSize) {
+  if (srcSize === dstSize) return src;
+  const out = new Uint8Array(dstSize * dstSize);
+  const ratio = srcSize / dstSize;
+  for (let y = 0; y < dstSize; y++) {
+    const sy0 = Math.floor(y * ratio);
+    const sy1 = Math.min(srcSize, Math.max(sy0 + 1, Math.ceil((y + 1) * ratio)));
+    for (let x = 0; x < dstSize; x++) {
+      const sx0 = Math.floor(x * ratio);
+      const sx1 = Math.min(srcSize, Math.max(sx0 + 1, Math.ceil((x + 1) * ratio)));
+      let lit = 0;
+      let count = 0;
+      for (let sy = sy0; sy < sy1; sy++) {
+        for (let sx = sx0; sx < sx1; sx++) {
+          lit += src[sy * srcSize + sx] ?? 0;
+          count += 1;
+        }
+      }
+      out[y * dstSize + x] = lit >= count * (dstSize < 32 ? 0.35 : 0.42) ? 1 : 0;
+    }
+  }
+  return out;
+}
+function samplePointillistCloud(mask, size, targetDots, rng) {
+  const edges = [];
+  const interior = [];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if ((mask[y * size + x] ?? 0) === 0) continue;
+      const isEdge = x === 0 || y === 0 || x === size - 1 || y === size - 1 || (mask[y * size + (x - 1)] ?? 0) === 0 || (mask[y * size + (x + 1)] ?? 0) === 0 || (mask[(y - 1) * size + x] ?? 0) === 0 || (mask[(y + 1) * size + x] ?? 0) === 0;
+      if (isEdge) edges.push([x, y]);
+      else interior.push([x, y]);
+    }
+  }
+  const totalLit = edges.length + interior.length;
+  if (totalLit === 0) return [];
+  if (totalLit <= targetDots) return [...edges, ...interior];
+  const edgeBudget = Math.min(edges.length, Math.round(targetDots * 0.42));
+  const edgeSample = samplePoints(edges, edgeBudget, rng);
+  const interiorBudget = Math.max(0, targetDots - edgeSample.length);
+  const interiorSample = samplePoints(interior, Math.min(interior.length, interiorBudget), rng);
+  return [...edgeSample, ...interiorSample];
+}
+var BAYER_4X4 = [
+  [0, 8, 2, 10],
+  [12, 4, 14, 6],
+  [3, 11, 1, 9],
+  [15, 7, 13, 5]
+];
+function quantize4(value) {
+  if (value < 64) return 0;
+  if (value < 128) return 1;
+  if (value < 192) return 2;
+  return 3;
+}
+function buildShadedMaskGray(mask, size) {
+  const gray = new Float32Array(size * size);
+  const radius = Math.max(1, Math.round(size / 64));
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = y * size + x;
+      if ((mask[idx] ?? 0) === 0) continue;
+      let nearEdge = false;
+      let midEdge = false;
+      for (let d = 1; d <= radius && !nearEdge; d++) {
+        if (x - d < 0 || x + d >= size || y - d < 0 || y + d >= size || (mask[y * size + (x - d)] ?? 0) === 0 || (mask[y * size + (x + d)] ?? 0) === 0 || (mask[(y - d) * size + x] ?? 0) === 0 || (mask[(y + d) * size + x] ?? 0) === 0) {
+          nearEdge = true;
+        }
+      }
+      if (!nearEdge) {
+        const d2 = radius * 2 + 1;
+        if (x - d2 < 0 || x + d2 >= size || y - d2 < 0 || y + d2 >= size || (mask[y * size + (x - d2)] ?? 0) === 0 || (mask[y * size + (x + d2)] ?? 0) === 0 || (mask[(y - d2) * size + x] ?? 0) === 0 || (mask[(y + d2) * size + x] ?? 0) === 0) {
+          midEdge = true;
+        }
+      }
+      gray[idx] = nearEdge ? 238 : midEdge ? 172 : 112;
+    }
+  }
+  return gray;
+}
+function buildHdPortraitPreset(presetId, size, algorithm = "floyd-steinberg") {
+  const mask = getMorphLogoMask(presetId, size);
+  if (algorithm !== "floyd-steinberg") {
+    const gray = buildShadedMaskGray(mask, size);
+    const tones = new Uint8Array(size * size);
+    if (algorithm === "posterize") {
+      for (let i = 0; i < tones.length; i++) {
+        tones[i] = (mask[i] ?? 0) === 0 ? 0 : quantize4(gray[i] ?? 0);
+      }
+    } else if (algorithm === "bayer") {
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const idx = y * size + x;
+          if ((mask[idx] ?? 0) === 0) continue;
+          const threshold = ((BAYER_4X4[y % 4]?.[x % 4] ?? 0) / 16 - 0.5) * 68;
+          tones[idx] = Math.max(
+            1,
+            quantize4(Math.max(0, Math.min(255, (gray[idx] ?? 0) + threshold)))
+          );
+        }
+      }
+    } else {
+      const work = new Float32Array(gray);
+      const spread = [
+        [1, 0],
+        [2, 0],
+        [-1, 1],
+        [0, 1],
+        [1, 1],
+        [0, 2]
+      ];
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const idx = y * size + x;
+          if ((mask[idx] ?? 0) === 0) continue;
+          const oldVal = Math.max(0, Math.min(255, work[idx] ?? 0));
+          const q = quantize4(oldVal);
+          tones[idx] = q;
+          const err = (oldVal - q * 85) / 8;
+          for (const [dx, dy] of spread) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx >= 0 && nx < size && ny >= 0 && ny < size) {
+              const nIdx = ny * size + nx;
+              if ((mask[nIdx] ?? 0) > 0) {
+                work[nIdx] = (work[nIdx] ?? 0) + err;
+              }
+            }
+          }
+        }
+      }
+    }
+    return {
+      size,
+      bitDepth: "2bit",
+      algorithm,
+      packedBits: pack2Bit(tones)
+    };
+  }
+  if (size < 64) {
+    return {
+      size,
+      bitDepth: "1bit",
+      algorithm: "floyd-steinberg",
+      packedBits: pack1Bit(mask)
+    };
+  }
+  const totalLit = mask.reduce((acc, v) => acc + (v > 0 ? 1 : 0), 0);
+  const targetDots = Math.min(
+    totalLit,
+    Math.max(420, Math.round(size / 256 * (size / 256) * 2800 + totalLit * 0.14))
+  );
+  const cloud = samplePointillistCloud(mask, size, targetDots, mulberry32(314159));
+  const out = new Uint8Array(size * size);
+  for (const [x, y] of cloud) {
+    out[y * size + x] = 1;
+  }
+  return {
+    size,
+    bitDepth: "1bit",
+    algorithm: "floyd-steinberg",
+    packedBits: pack1Bit(out)
+  };
+}
+function getMorphLogoMask(logoId, size = 256) {
+  if (logoId === "linux") {
+    const tux256 = unpack1Bit(LINUX_TUX_256_B64, 256 * 256);
+    return resampleBinaryMask(tux256, 256, size);
+  }
+  const out = new Uint8Array(size * size);
+  const inv = size > 1 ? 1 / (size - 1) : 1;
+  for (let py = 0; py < size; py++) {
+    const v = py * inv;
+    for (let px = 0; px < size; px++) {
+      const u = px * inv;
+      const cx = u - 0.5;
+      let on = false;
+      switch (logoId) {
+        case "kubernetes": {
+          const r = Math.hypot(cx, v - 0.5);
+          const ang = Math.atan2(v - 0.5, cx);
+          const outerRing = Math.abs(r - 0.32) < 0.044;
+          const innerRing = Math.abs(r - 0.115) < 0.03;
+          const centerDot = r < 0.042;
+          const spokePhase = (ang + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2 / 7);
+          const distFromSpoke = Math.min(spokePhase, Math.PI * 2 / 7 - spokePhase) * r;
+          const spoke = r > 0.09 && r < 0.44 && distFromSpoke < 0.025;
+          const handleKnob = r >= 0.4 && r <= 0.46 && distFromSpoke < 0.038;
+          on = outerRing || innerRing || centerDot || spoke || handleKnob;
+          break;
+        }
+        case "docker": {
+          const hull = sdEllipse(u, v, 0.44, 0.56, 0.32, 0.23);
+          const inHull = hull < 0 && v >= 0.54;
+          const tailStem = sdSegment(u, v, 0.72, 0.6, 0.85, 0.52) < 0.04;
+          const tailUpper = sdEllipse(u, v, 0.835, 0.445, 0.033, 0.068) < 0;
+          const tailSide = sdEllipse(u, v, 0.905, 0.505, 0.056, 0.028) < 0;
+          on = inHull || tailStem || tailUpper || tailSide;
+          const drawBox = (x0, y0) => u >= x0 && u <= x0 + 0.08 && v >= y0 && v <= y0 + 0.075;
+          for (const bx of [0.16, 0.26, 0.36, 0.46, 0.56]) {
+            if (drawBox(bx, 0.44)) on = true;
+          }
+          for (const bx of [0.26, 0.36, 0.46]) {
+            if (drawBox(bx, 0.34)) on = true;
+          }
+          if (drawBox(0.36, 0.24)) on = true;
+          if (Math.hypot(u - 0.24, v - 0.63) < 0.024) on = false;
+          if (sdSegment(u, v, 0.14, 0.695, 0.27, 0.69) < 0.01) on = false;
+          break;
+        }
+        case "github": {
+          const head = sdEllipse(u, v, 0.5, 0.46, 0.29, 0.23);
+          const earL = sdEllipse(u, v, 0.28, 0.25, 0.08, 0.11);
+          const earR = sdEllipse(u, v, 0.72, 0.25, 0.08, 0.11);
+          const body = sdEllipse(u, v, 0.5, 0.8, 0.18, 0.18);
+          const tail = sdSegment(u, v, 0.34, 0.82, 0.18, 0.74);
+          on = head < 0 || earL < 0 || earR < 0 || body < 0 && v < 0.91 || tail < 0.035;
+          if (sdEllipse(u, v, 0.5, 0.5, 0.21, 0.12) < 0) on = false;
+          if (sdEllipse(u, v, 0.42, 0.5, 0.036, 0.048) < 0 || sdEllipse(u, v, 0.58, 0.5, 0.036, 0.048) < 0) {
+            on = true;
+          }
+          break;
+        }
+        case "rust": {
+          const r = Math.hypot(cx, v - 0.5);
+          const ang = Math.atan2(v - 0.5, cx);
+          const tooth = Math.cos(ang * 24) > 0.3;
+          const gearOuter = r <= (tooth ? 0.44 : 0.39) && r >= 0.3;
+          const stem = Math.abs(u - 0.39) < 0.045 && v >= 0.34 && v <= 0.68;
+          const topBar = v >= 0.34 && v <= 0.41 && u >= 0.35 && u <= 0.61;
+          const midBar = v >= 0.49 && v <= 0.56 && u >= 0.35 && u <= 0.61;
+          const curve = sdEllipse(u, v, 0.57, 0.45, 0.095, 0.105);
+          const leg = sdSegment(u, v, 0.52, 0.54, 0.65, 0.67);
+          on = gearOuter || stem || topBar || midBar || Math.abs(curve) < 0.32 && u > 0.52 || leg < 0.04;
+          break;
+        }
+        case "terraform": {
+          const block = (x0, y0, skew) => u >= x0 && u <= x0 + 0.19 && v >= y0 + (u - x0) * skew && v <= y0 + 0.24 + (u - x0) * skew;
+          on = block(0.18, 0.14, 0.55) || block(0.41, 0.27, 0.55) || block(0.41, 0.56, 0.55) || u >= 0.64 && u <= 0.83 && v >= 0.38 - (u - 0.64) * 0.55 && v <= 0.62 - (u - 0.64) * 0.55;
+          break;
+        }
+        case "python": {
+          const topBox = u >= 0.32 && u <= 0.68 && v >= 0.16 && v <= 0.44;
+          const leftArm = u >= 0.16 && u <= 0.52 && v >= 0.34 && v <= 0.66;
+          const botBox = u >= 0.32 && u <= 0.68 && v >= 0.56 && v <= 0.84;
+          const rightArm = u >= 0.48 && u <= 0.84 && v >= 0.34 && v <= 0.66;
+          on = topBox || leftArm || botBox || rightArm;
+          if (Math.hypot(u - 0.42, v - 0.26) < 0.028) on = false;
+          if (Math.hypot(u - 0.58, v - 0.74) < 0.028) on = false;
+          if (sdSegment(u, v, 0.29, 0.5, 0.71, 0.5) < 0.02) on = false;
+          break;
+        }
+        case "react": {
+          const d0 = Math.hypot(cx, v - 0.5);
+          const orbit = (theta) => {
+            const rx = cx * Math.cos(theta) + (v - 0.5) * Math.sin(theta);
+            const ry = -cx * Math.sin(theta) + (v - 0.5) * Math.cos(theta);
+            return Math.abs(Math.hypot(rx / 0.41, ry / 0.155) - 1) < 0.13;
+          };
+          on = d0 < 0.072 || orbit(0) || orbit(Math.PI / 3) || orbit(-Math.PI / 3);
+          break;
+        }
+      }
+      if (on) out[py * size + px] = 1;
+    }
+  }
+  return out;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = a + 1831565813 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function extractLitPoints(tones, size) {
+  const pts = [];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if ((tones[y * size + x] ?? 0) > 0) {
+        pts.push([x, y]);
+      }
+    }
+  }
+  return pts;
+}
+function samplePoints(points, count, rng) {
+  if (points.length === 0) return [];
+  const out = [];
+  if (points.length <= count) {
+    for (let i = 0; i < count; i++) {
+      const p = points[Math.floor(rng() * points.length)];
+      if (p) out.push(p);
+    }
+    return out;
+  }
+  const picked = /* @__PURE__ */ new Set();
+  let guard = 0;
+  while (picked.size < count && guard < count * 8) {
+    picked.add(Math.floor(rng() * points.length));
+    guard += 1;
+  }
+  for (const idx of picked) {
+    const p = points[idx];
+    if (p) out.push(p);
+  }
+  while (out.length < count) {
+    const p = points[Math.floor(rng() * points.length)];
+    if (p) out.push(p);
+  }
+  return out;
+}
+function matchParticlePoints(source, target) {
+  const n = Math.min(source.length, target.length);
+  if (n === 0) return [];
+  const sortOrder = (arr) => arr.slice(0, n).map((p, idx) => ({ p, idx })).sort((a, b) => a.p[1] - b.p[1] || a.p[0] - b.p[0]);
+  const srcSorted = sortOrder(source);
+  const tgtSorted = sortOrder(target);
+  const result = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const s = srcSorted[i];
+    const t = tgtSorted[i];
+    if (s && t) result[s.idx] = t.p;
+  }
+  return result;
+}
+function buildHorizontalRunsPath(points) {
+  if (points.length === 0) return "";
+  const sorted = [...points].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  const chunks = [];
+  let i = 0;
+  while (i < sorted.length) {
+    const start = sorted[i];
+    if (!start) break;
+    const [x0, y] = start;
+    let x1 = x0;
+    i += 1;
+    while (i < sorted.length) {
+      const next = sorted[i];
+      if (!next || next[1] !== y || next[0] > x1 + 1) break;
+      x1 = next[0];
+      i += 1;
+    }
+    chunks.push(`M${x0} ${y}h${x1 - x0 + 1}`);
+  }
+  return chunks.join("");
+}
+function buildStippleDotsPath(points) {
+  if (points.length === 0) return "";
+  const sorted = [...points].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  return sorted.map(([x, y]) => `M${x} ${y}h1`).join("");
+}
+function fmt(n) {
+  return Number(n.toFixed(1)).toString();
+}
+function renderPortraitVisual(options) {
+  const { portrait, idBase, x, y, displaySize, tokens, anim } = options;
+  const pSize = portrait.size;
+  const tones = decodePortraitTones(portrait);
+  const is1Bit = portrait.bitDepth === "1bit" || portrait.algorithm === "floyd-steinberg";
+  const isRetroPixel = pSize <= 32;
+  const canvasRes = 256;
+  const outScale = Number((displaySize / canvasRes).toFixed(4));
+  const scaleTransform = displaySize === canvasRes ? `translate(${x}, ${y})` : `translate(${x}, ${y}) scale(${outScale})`;
+  const retroScale = Number((displaySize / pSize).toFixed(4));
+  const dotColor = tokens.accent;
+  const projectToCanvas = (pts) => {
+    if (pSize === canvasRes) return pts;
+    const factor = canvasRes / pSize;
+    const seen = /* @__PURE__ */ new Set();
+    const mapped = [];
+    for (const [px, py] of pts) {
+      const nx = Math.min(canvasRes - 1, Math.round(px * factor));
+      const ny = Math.min(canvasRes - 1, Math.round(py * factor));
+      const key = ny * canvasRes + nx;
+      if (!seen.has(key)) {
+        seen.add(key);
+        mapped.push([nx, ny]);
+      }
+    }
+    return mapped;
+  };
+  const allLitRaw = extractLitPoints(tones, pSize);
+  const allLitCanvas = isRetroPixel ? allLitRaw : projectToCanvas(allLitRaw);
+  const seed = portrait.morphSeed ?? 314159;
+  const rng = mulberry32(seed);
+  const requestedLogos = [];
+  for (const id of portrait.morphLogos ?? []) {
+    requestedLogos.push({ label: id, mask: getMorphLogoMask(id, canvasRes) });
+  }
+  if (portrait.morphShuffle && requestedLogos.length > 1) {
+    for (let i = requestedLogos.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const a = requestedLogos[i];
+      const b = requestedLogos[j];
+      if (a && b) {
+        requestedLogos[i] = b;
+        requestedLogos[j] = a;
+      }
+    }
+  }
+  if (portrait.customMorphLogo) {
+    const rawCustom = unpack1Bit(portrait.customMorphLogo.packedBits, 128 * 128);
+    requestedLogos.push({
+      label: portrait.customMorphLogo.name,
+      mask: resampleBinaryMask(rawCustom, 128, canvasRes)
+    });
+  }
+  const activeLogos = requestedLogos.map((l) => l.label);
+  const canMorph = anim && requestedLogos.length > 0 && allLitCanvas.length > 0;
+  if (!canMorph) {
+    if (is1Bit) {
+      const markup2 = isRetroPixel ? `<g transform="translate(${x}, ${y}) scale(${retroScale})"><path d="${buildHorizontalRunsPath(allLitRaw)}" fill="none" stroke="${dotColor}" stroke-width="1" shape-rendering="crispEdges"/></g>` : `<g transform="${scaleTransform}"><path d="${buildStippleDotsPath(allLitCanvas)}" fill="none" stroke="${dotColor}" stroke-width="1" shape-rendering="crispEdges"/></g>`;
+      return {
+        pointCount: allLitRaw.length,
+        activeLogos,
+        css: "",
+        markup: markup2
+      };
+    }
+    const ramp = [tokens.border, tokens.accentSecondary, tokens.accent];
+    const buckets = [[], [], []];
+    for (let py = 0; py < pSize; py++) {
+      for (let px = 0; px < pSize; px++) {
+        const tone = tones[py * pSize + px] ?? 0;
+        if (tone >= 1 && tone <= 3) buckets[tone - 1]?.push([px, py]);
+      }
+    }
+    const paths = buckets.map((pts, idx) => {
+      if (pts.length === 0) return "";
+      const d = isRetroPixel ? buildHorizontalRunsPath(pts) : buildStippleDotsPath(projectToCanvas(pts));
+      return `<path d="${d}" fill="none" stroke="${ramp[idx]}" stroke-width="1" shape-rendering="crispEdges"/>`;
+    }).join("");
+    const transform = isRetroPixel ? `translate(${x}, ${y}) scale(${retroScale})` : scaleTransform;
+    return {
+      pointCount: allLitRaw.length,
+      activeLogos,
+      css: "",
+      markup: `<g transform="${transform}">${paths}</g>`
+    };
+  }
+  const PORTRAIT_HOLD = 3.2;
+  const TRANSITION = 1.3;
+  const LOGO_HOLD = 3.6;
+  const TRAVELLERS = Math.min(260, allLitCanvas.length);
+  const HOLD_DOTS = 2600;
+  const times = [0, PORTRAIT_HOLD];
+  for (let i = 0; i < requestedLogos.length; i++) {
+    const prev = times[times.length - 1] ?? 0;
+    times.push(prev + TRANSITION);
+    times.push(prev + TRANSITION + LOGO_HOLD);
+  }
+  const lastTime = times[times.length - 1] ?? 0;
+  times.push(lastTime + TRANSITION);
+  const totalSec = times[times.length - 1] ?? 10;
+  const pct = (t) => `${(t / totalSec * 100).toFixed(2)}%`;
+  const srcSample = isRetroPixel ? samplePoints(allLitRaw, TRAVELLERS, rng).map(([px, py]) => [
+    px * canvasRes / pSize,
+    py * canvasRes / pSize
+  ]) : samplePoints(allLitCanvas, TRAVELLERS, rng);
+  const stageFrames = [srcSample];
+  const holdClouds = [];
+  let current = srcSample;
+  for (const logo of requestedLogos) {
+    const cloud = samplePointillistCloud(logo.mask, canvasRes, HOLD_DOTS, rng);
+    const tgtSample = samplePoints(cloud, TRAVELLERS, rng);
+    current = matchParticlePoints(current, tgtSample);
+    stageFrames.push(current);
+    holdClouds.push(buildStippleDotsPath(cloud));
+  }
+  const t0 = pct(times[0] ?? 0);
+  const t1 = pct(times[1] ?? PORTRAIT_HOLD);
+  const t2 = pct(times[2] ?? PORTRAIT_HOLD + TRANSITION);
+  const tLastStart = pct(times[times.length - 2] ?? totalSec - TRANSITION);
+  const tEnd = "100%";
+  const bandCss = `@keyframes ${idBase}-pb { 0%, ${t1} { opacity: 0.96; } ${t2}, ${tLastStart} { opacity: 0; } ${tEnd} { opacity: 0.96; } }
+.${idBase}-pb { animation: ${idBase}-pb ${totalSec.toFixed(1)}s ease-in-out infinite; }`;
+  const trStops = [];
+  trStops.push(`0%, ${t1} { transform: translate(var(--x0), var(--y0)); opacity: 0; }`);
+  for (let i = 0; i < requestedLogos.length; i++) {
+    const arrive = pct(times[2 + i * 2] ?? 0);
+    const depart = pct(times[3 + i * 2] ?? 0);
+    trStops.push(
+      `${arrive}, ${depart} { transform: translate(var(--x${i + 1}), var(--y${i + 1})); opacity: 1; }`
+    );
+  }
+  trStops.push(`${tEnd} { transform: translate(var(--x0), var(--y0)); opacity: 0; }`);
+  const trCss = `@keyframes ${idBase}-tr { ${trStops.join(" ")} }
+.${idBase}-tr { animation: ${idBase}-tr ${totalSec.toFixed(1)}s ease-in-out infinite; }`;
+  const cloudCssParts = [];
+  for (let i = 0; i < requestedLogos.length; i++) {
+    const fadeStart = pct((times[2 + i * 2] ?? 0) - 0.15);
+    const arrive = pct(times[2 + i * 2] ?? 0);
+    const depart = pct(times[3 + i * 2] ?? 0);
+    const fadeEnd = pct((times[3 + i * 2] ?? 0) + 0.35);
+    cloudCssParts.push(
+      `@keyframes ${idBase}-l${i} { ${t0}, ${fadeStart} { opacity: 0; } ${arrive}, ${depart} { opacity: 0.92; } ${fadeEnd}, ${tEnd} { opacity: 0; } }
+.${idBase}-l${i} { opacity: 0; animation: ${idBase}-l${i} ${totalSec.toFixed(1)}s ease-in-out infinite; }`
+    );
+  }
+  const bandBuckets = Array.from({ length: 12 }, () => []);
+  for (const p of isRetroPixel ? allLitRaw : allLitCanvas) {
+    bandBuckets[Math.floor(rng() * 12)]?.push(p);
+  }
+  const portraitBands = bandBuckets.map((pts, idx) => {
+    if (pts.length === 0) return "";
+    const d = isRetroPixel ? buildHorizontalRunsPath(pts) : buildStippleDotsPath(pts);
+    return `<path class="${idBase}-pb" style="animation-delay:${(idx * 0.03).toFixed(2)}s" d="${d}" fill="none" stroke="${dotColor}" stroke-width="1" shape-rendering="crispEdges"/>`;
+  }).join("");
+  const travellersMarkup = srcSample.map((_, i) => {
+    const vars = [];
+    for (let s = 0; s < stageFrames.length; s++) {
+      const pt = stageFrames[s]?.[i] ?? [0, 0];
+      vars.push(`--x${s}:${fmt(pt[0])}px;--y${s}:${fmt(pt[1])}px`);
+    }
+    return `<rect x="-0.55" y="-0.55" width="1.15" height="1.15" fill="${dotColor}" class="${idBase}-tr" style="${vars.join(";")}"/>`;
+  }).join("");
+  const cloudsMarkup = holdClouds.map(
+    (d, i) => `<path class="${idBase}-l${i}" d="${d}" fill="none" stroke="${dotColor}" stroke-width="1" shape-rendering="crispEdges"/>`
+  ).join("");
+  const portraitTransform = isRetroPixel ? `translate(${x}, ${y}) scale(${retroScale})` : scaleTransform;
+  const markup = `<g transform="${portraitTransform}">${portraitBands}</g>
+  <g transform="${scaleTransform}">${travellersMarkup}${cloudsMarkup}</g>`;
+  return {
+    pointCount: allLitRaw.length,
+    activeLogos,
+    css: [bandCss, trCss, ...cloudCssParts].join("\n"),
+    markup
+  };
+}
+
 // ../packages/core/src/themes/presets.ts
 var THEME_PRESET_IDS = [
   "emerald-terminal",
@@ -1068,7 +2982,12 @@ var THEME_PRESET_IDS = [
   "nord",
   "minimal-ink",
   "sunset-synth",
-  "city-pop"
+  "city-pop",
+  "gameboy-dmg",
+  "arcade-neon",
+  "cyberpunk-gold",
+  "gruvbox-retro",
+  "sakura-zen"
 ];
 var THEME_PRESETS = {
   "emerald-terminal": {
@@ -1511,6 +3430,251 @@ var THEME_PRESETS = {
         punctuation: "#3b3554"
       }
     }
+  },
+  "gameboy-dmg": {
+    id: "gameboy-dmg",
+    name: "GameBoy DMG",
+    description: "Handheld phosphor olive green inspired by 1989 LCD classics",
+    dark: {
+      bg: "#0b1f0e",
+      bgAlt: "#132e16",
+      surface: "#0f2712",
+      surfaceAlt: "#17361b",
+      border: "#2e5c32",
+      text: "#d8f3b5",
+      textMuted: "#8bac0f",
+      accent: "#9bbc0f",
+      accentSecondary: "#4ade80",
+      badgeBg: "#1d4020",
+      badgeText: "#d8f3b5",
+      syntax: {
+        keyword: "#9bbc0f",
+        keywordAlt: "#4ade80",
+        variable: "#bbf7d0",
+        property: "#bef264",
+        string: "#fde047",
+        comment: "#4d7c0f",
+        punctuation: "#a3e635"
+      }
+    },
+    light: {
+      bg: "#e8f0d8",
+      bgAlt: "#d4e3b8",
+      surface: "#f2f7e8",
+      surfaceAlt: "#dce8c6",
+      border: "#8bac0f",
+      text: "#0f380f",
+      textMuted: "#306230",
+      accent: "#0f380f",
+      accentSecondary: "#306230",
+      badgeBg: "#cadc9f",
+      badgeText: "#0f380f",
+      syntax: {
+        keyword: "#0f380f",
+        keywordAlt: "#306230",
+        variable: "#14532d",
+        property: "#365314",
+        string: "#3f6212",
+        comment: "#4d7c0f",
+        punctuation: "#1a2e05"
+      }
+    }
+  },
+  "arcade-neon": {
+    id: "arcade-neon",
+    name: "Arcade Neon",
+    description: "80s cabinet midnight blue with hot magenta and arcade gold",
+    dark: {
+      bg: "#08071a",
+      bgAlt: "#170d35",
+      surface: "#0f0c29",
+      surfaceAlt: "#1a1442",
+      border: "#32266b",
+      text: "#f8fafc",
+      textMuted: "#a5b4fc",
+      accent: "#ff2a85",
+      accentSecondary: "#facc15",
+      badgeBg: "#3b0764",
+      badgeText: "#f5d0fe",
+      syntax: {
+        keyword: "#ff2a85",
+        keywordAlt: "#38bdf8",
+        variable: "#facc15",
+        property: "#c084fc",
+        string: "#4ade80",
+        comment: "#6366f1",
+        punctuation: "#e0e7ff"
+      }
+    },
+    light: {
+      bg: "#faf7ff",
+      bgAlt: "#f3e8ff",
+      surface: "#ffffff",
+      surfaceAlt: "#f5f0ff",
+      border: "#d8b4fe",
+      text: "#1e1038",
+      textMuted: "#6b4c9a",
+      accent: "#c026d3",
+      accentSecondary: "#d97706",
+      badgeBg: "#f3e8ff",
+      badgeText: "#701a75",
+      syntax: {
+        keyword: "#be185d",
+        keywordAlt: "#7e22ce",
+        variable: "#0369a1",
+        property: "#b45309",
+        string: "#047857",
+        comment: "#7e5a9b",
+        punctuation: "#4c1d95"
+      }
+    }
+  },
+  "cyberpunk-gold": {
+    id: "cyberpunk-gold",
+    name: "Cyberpunk Gold",
+    description: "Asphalt black slashed with electric yellow and cyan holos",
+    dark: {
+      bg: "#0a0a0d",
+      bgAlt: "#1b1908",
+      surface: "#111116",
+      surfaceAlt: "#1a1a22",
+      border: "#333122",
+      text: "#fafafa",
+      textMuted: "#a1a1aa",
+      accent: "#fcee09",
+      accentSecondary: "#00f0ff",
+      badgeBg: "#2e2a05",
+      badgeText: "#fef08a",
+      syntax: {
+        keyword: "#fcee09",
+        keywordAlt: "#00f0ff",
+        variable: "#f43f5e",
+        property: "#fde047",
+        string: "#67e8f9",
+        comment: "#71717a",
+        punctuation: "#e4e4e7"
+      }
+    },
+    light: {
+      bg: "#fefce8",
+      bgAlt: "#fef08a",
+      surface: "#ffffff",
+      surfaceAlt: "#f4f4f5",
+      border: "#d4d4d8",
+      text: "#18181b",
+      textMuted: "#52525b",
+      accent: "#a16207",
+      accentSecondary: "#0284c7",
+      badgeBg: "#fef08a",
+      badgeText: "#713f12",
+      syntax: {
+        keyword: "#a16207",
+        keywordAlt: "#0369a1",
+        variable: "#be123c",
+        property: "#854d0e",
+        string: "#0f766e",
+        comment: "#71717a",
+        punctuation: "#27272a"
+      }
+    }
+  },
+  "gruvbox-retro": {
+    id: "gruvbox-retro",
+    name: "Gruvbox Retro",
+    description: "Warm nostalgic Vim palette in burnt orange and olive lime",
+    dark: {
+      bg: "#1d2021",
+      bgAlt: "#282828",
+      surface: "#282828",
+      surfaceAlt: "#32302f",
+      border: "#504945",
+      text: "#ebdbb2",
+      textMuted: "#a89984",
+      accent: "#fe8019",
+      accentSecondary: "#b8bb26",
+      badgeBg: "#3c3836",
+      badgeText: "#fabd2f",
+      syntax: {
+        keyword: "#fb4934",
+        keywordAlt: "#d3869b",
+        variable: "#83a598",
+        property: "#fabd2f",
+        string: "#b8bb26",
+        comment: "#928374",
+        punctuation: "#d5c4a1"
+      }
+    },
+    light: {
+      bg: "#fbf1c7",
+      bgAlt: "#f2e5bc",
+      surface: "#f9f5d7",
+      surfaceAlt: "#ebdbb2",
+      border: "#d5c4a1",
+      text: "#282828",
+      textMuted: "#665c54",
+      accent: "#af3a03",
+      accentSecondary: "#79740e",
+      badgeBg: "#ebdbb2",
+      badgeText: "#9d0006",
+      syntax: {
+        keyword: "#9d0006",
+        keywordAlt: "#8f3f71",
+        variable: "#076678",
+        property: "#b57614",
+        string: "#79740e",
+        comment: "#7c6f64",
+        punctuation: "#3c3836"
+      }
+    }
+  },
+  "sakura-zen": {
+    id: "sakura-zen",
+    name: "Sakura Zen",
+    description: "Indigo ink and cherry blossom petals for dark and light modes",
+    dark: {
+      bg: "#13101d",
+      bgAlt: "#27172b",
+      surface: "#1a1528",
+      surfaceAlt: "#251e38",
+      border: "#3f3259",
+      text: "#fdf2f8",
+      textMuted: "#c4b5fd",
+      accent: "#f472b6",
+      accentSecondary: "#fde68a",
+      badgeBg: "#3b1d3d",
+      badgeText: "#fbcfe8",
+      syntax: {
+        keyword: "#f472b6",
+        keywordAlt: "#c084fc",
+        variable: "#fde68a",
+        property: "#93c5fd",
+        string: "#a7f3d0",
+        comment: "#8b7ea8",
+        punctuation: "#e9d5ff"
+      }
+    },
+    light: {
+      bg: "#fff7fa",
+      bgAlt: "#fce7f3",
+      surface: "#ffffff",
+      surfaceAlt: "#fdf2f8",
+      border: "#fbcfe8",
+      text: "#2e1036",
+      textMuted: "#7e5a88",
+      accent: "#be185d",
+      accentSecondary: "#4338ca",
+      badgeBg: "#fce7f3",
+      badgeText: "#831843",
+      syntax: {
+        keyword: "#be185d",
+        keywordAlt: "#6d28d9",
+        variable: "#4338ca",
+        property: "#9d174d",
+        string: "#047857",
+        comment: "#8f6c9a",
+        punctuation: "#4c1d5a"
+      }
+    }
   }
 };
 
@@ -1630,28 +3794,6 @@ function renderRolePills(pills, xStart, y, maxRight, accent, badgeBg, badgeText,
   }
   return out.join("\n  ");
 }
-function renderDitherPortraitMarkup(pixels, x, y, cellSize, ramp) {
-  const rects = [];
-  for (let row = 0; row < 32; row++) {
-    let col = 0;
-    while (col < 32) {
-      const ch = pixels[row * 32 + col] ?? "0";
-      let span = 1;
-      while (col + span < 32 && pixels[row * 32 + col + span] === ch) {
-        span += 1;
-      }
-      const tone = Number(ch);
-      const fill = ramp[tone === 1 ? 1 : tone === 2 ? 2 : tone === 3 ? 3 : 0];
-      if (tone > 0) {
-        rects.push(
-          `<rect x="${x + col * cellSize}" y="${y + row * cellSize}" width="${span * cellSize}" height="${cellSize}" fill="${fill}"/>`
-        );
-      }
-      col += span;
-    }
-  }
-  return rects.join("\n      ");
-}
 function renderTaglineMarkup(options) {
   const lines = options.block.taglines.map((line) => line.trim()).filter(Boolean).slice(0, 3);
   const fallback = options.block.subtitle || "Shipping clean systems & open-source tools";
@@ -1679,16 +3821,38 @@ function renderTaglineMarkup(options) {
   return { markup, css };
 }
 function renderPortraitFrame(options) {
-  const { block, x, y, size, clipId, t, mono } = options;
-  const ramp = [t.bg, t.border, t.accentSecondary, t.accent];
-  const inner = block.portrait ? renderDitherPortraitMarkup(block.portrait.pixels, x, y, size / 32, ramp) : `<circle cx="${x + size / 2}" cy="${y + size * 0.42}" r="${size * 0.2}" fill="${t.accent}" fill-opacity="0.28" stroke="${t.accent}" stroke-width="1.5"/>
-      <path d="M${x + size * 0.22} ${y + size * 0.86} C${x + size * 0.22} ${y + size * 0.64} ${x + size * 0.78} ${y + size * 0.64} ${x + size * 0.78} ${y + size * 0.86}" fill="${t.accentSecondary}" fill-opacity="0.32" stroke="${t.accentSecondary}" stroke-width="1.5"/>
-      <text x="${x + size / 2}" y="${y + size * 0.94}" text-anchor="middle" font-family="${mono}" font-size="9" fill="${t.textMuted}">${escapeXml(truncateText(block.title, 16))}</text>`;
-  return {
-    def: `<clipPath id="${clipId}"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="10"/></clipPath>`,
-    markup: `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="10" fill="${t.surfaceAlt}" stroke="${t.border}" stroke-width="1.2"/>
+  const { block, x, y, size, clipId, idBase, t, mono, anim } = options;
+  if (block.portrait) {
+    const rendered = renderPortraitVisual({
+      portrait: block.portrait,
+      idBase,
+      x,
+      y,
+      displaySize: size,
+      tokens: t,
+      anim
+    });
+    return {
+      def: `<clipPath id="${clipId}"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="8"/></clipPath>`,
+      css: rendered.css,
+      pointCount: rendered.pointCount,
+      activeLogos: rendered.activeLogos,
+      markup: `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="8" fill="${t.bg}" stroke="${t.border}" stroke-width="1.2"/>
     <g clip-path="url(#${clipId})">
-      ${inner}
+      ${rendered.markup}
+    </g>`
+    };
+  }
+  return {
+    def: `<clipPath id="${clipId}"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="8"/></clipPath>`,
+    css: "",
+    pointCount: 0,
+    activeLogos: [],
+    markup: `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="8" fill="${t.surfaceAlt}" stroke="${t.border}" stroke-width="1.2"/>
+    <g clip-path="url(#${clipId})">
+      <circle cx="${x + size / 2}" cy="${y + size * 0.42}" r="${size * 0.2}" fill="${t.accent}" fill-opacity="0.28" stroke="${t.accent}" stroke-width="1.5"/>
+      <path d="M${x + size * 0.22} ${y + size * 0.86} C${x + size * 0.22} ${y + size * 0.64} ${x + size * 0.78} ${y + size * 0.64} ${x + size * 0.78} ${y + size * 0.86}" fill="${t.accentSecondary}" fill-opacity="0.32" stroke="${t.accentSecondary}" stroke-width="1.5"/>
+      <text x="${x + size / 2}" y="${y + size * 0.94}" text-anchor="middle" font-family="${mono}" font-size="9" fill="${t.textMuted}">${escapeXml(truncateText(block.title, 16))}</text>
     </g>`
   };
 }
@@ -1714,8 +3878,15 @@ function renderVisualSlot(options) {
   if (visual === "none") return { def: "", css: "", markup: "" };
   if (visual === "portrait") {
     const clipId = defsId(block.id, mode, "slot-pclip");
-    const p = renderPortraitFrame({ block, x, y, size, clipId, t, mono });
-    return { def: p.def, css: "", markup: p.markup };
+    const idBase = defsId(block.id, mode, "morph");
+    const p = renderPortraitFrame({ block, x, y, size, clipId, idBase, t, mono, anim });
+    return {
+      def: p.def,
+      css: p.css,
+      markup: p.markup,
+      pointCount: p.pointCount,
+      activeLogos: p.activeLogos
+    };
   }
   if (visual === "emblem") {
     const emblem = renderEmblemGroup(block.emblemId || "volcano", {
@@ -1723,7 +3894,10 @@ function renderVisualSlot(options) {
       mode,
       blockId: `${block.id}-emb`,
       animations: anim,
-      customEmblems: ctx.customEmblems
+      customEmblems: ctx.customEmblems,
+      emblemStyle: block.emblemStyle,
+      emblemPalette: block.emblemPalette,
+      emblemVariant: block.emblemVariant
     });
     if (!emblem) return { def: "", css: "", markup: "" };
     const scale = Number((size / 156).toFixed(3));
@@ -1857,6 +4031,7 @@ function renderSpotlightGlass(block, ctx, mode) {
   const rx = ctx.theme.radiusPx;
   const showGlow = block.showGlow !== false;
   const showBorder = block.showBorder !== false;
+  const showAccentBar = block.showAccentBar !== false;
   const visual = resolveEffectiveVisual(
     block,
     block.portrait ? "portrait" : block.emblemId ? "emblem" : "code-card"
@@ -1916,10 +4091,10 @@ function renderSpotlightGlass(block, ctx, mode) {
       <stop offset="0%" stop-color="${t.bg}"/>
       <stop offset="100%" stop-color="${t.bgAlt}"/>
     </linearGradient>`,
-    `<linearGradient id="${idBar}" x1="0" y1="0" x2="180" y2="0" gradientUnits="userSpaceOnUse">
+    showAccentBar ? `<linearGradient id="${idBar}" x1="0" y1="0" x2="180" y2="0" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="${t.accent}"/>
       <stop offset="100%" stop-color="${t.accentSecondary}"/>
-    </linearGradient>`,
+    </linearGradient>` : "",
     showGlow ? `<radialGradient id="${idGlow1}" cx="${isLeft ? "180" : "740"}" cy="48" r="290" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="${t.accent}" stop-opacity="${mode === "dark" ? "0.32" : "0.2"}"/>
       <stop offset="100%" stop-color="${t.bg}" stop-opacity="0"/>
@@ -1959,7 +4134,7 @@ function renderSpotlightGlass(block, ctx, mode) {
   <text x="${textX + 22}" y="52.5" font-family="${fonts.mono}" font-size="10" font-weight="700" fill="${t.text}">${escapeXml(truncateText(block.statusBadge || "Online", 22))}</text>
   ${locChip}
   <text x="${textX}" y="106" class="title">${escapeXml(truncateText(block.title, visual === "none" ? 30 : 24))}</text>
-  <rect x="${textX}" y="116" width="132" height="3.5" rx="2" fill="url(#${idBar})"/>
+  ${showAccentBar ? `<rect x="${textX}" y="116" width="132" height="3.5" rx="2" fill="url(#${idBar})"/>` : ""}
   <text x="${textX}" y="139" class="sub">${escapeXml(truncateText(block.subtitle || block.greeting || "", visual === "none" ? 76 : 54))}</text>
   ${tagline.markup}
   ${pills}
@@ -2359,32 +4534,37 @@ function renderVimSplit(block, ctx, mode) {
   const anim = ctx.theme.animations;
   const rx = ctx.theme.radiusPx;
   const showBorder = block.showBorder !== false;
-  const winTitle = truncateText(block.windowTitle || "vim profile.yml", 36);
-  const fileName = truncateText(
-    block.windowTitle ? block.windowTitle.replace(/^vim\s+/i, "") : "profile.yml",
-    28
-  );
+  const showAccentBar = block.showAccentBar !== false;
+  const rawTitle = block.windowTitle ? block.windowTitle.replace(/^vim\s+/i, "") : "spec.yaml";
+  const fileName = truncateText(rawTitle, 26);
   const visualDefault = block.portrait ? "portrait" : block.emblemId ? "emblem" : "none";
   const visual = resolveEffectiveVisual(block, visualDefault);
   const hideLeftPane = block.visualMode === "none";
   const flipRight = block.visualPosition === "right" && !hideLeftPane;
-  const visualPaneX = flipRight ? 606 : 22;
-  const yamlPaneX = hideLeftPane ? 22 : flipRight ? 22 : 312;
-  const yamlPaneW = hideLeftPane ? 856 : 566;
-  const idBlink = defsId(block.id, mode, "vimcur");
+  const paneW = 304;
+  const visualPaneX = flipRight ? 574 : 22;
+  const yamlPaneX = hideLeftPane ? 22 : flipRight ? 22 : 344;
+  const yamlPaneW = hideLeftPane ? 856 : 534;
+  const canvasH = 408;
+  const paneY = 56;
+  const paneH = 330;
+  const footerTop = paneY + paneH - 30;
+  const idBlink = defsId(block.id, mode, "ws-cur");
   const idPat = defsId(block.id, mode, "pat");
   const idFloat = defsId(block.id, mode, "float");
   const idPulse = defsId(block.id, mode, "pulse");
-  const pat = renderBackdropPattern(idPat, resolvePattern(block, "none"), 900, 360, rx, t, mode);
+  const idBar = defsId(block.id, mode, "ws-bar");
+  const pat = renderBackdropPattern(idPat, resolvePattern(block, "grid"), 900, canvasH, rx, t, mode);
   const defaultYamlLines = [
-    { key: "name", value: block.title },
+    { key: "profile", value: "" },
+    { key: "subject", value: block.title },
     { key: "role", value: block.subtitle || "Software Engineer" },
     { key: "status", value: block.statusBadge || "online" },
     { key: "location", value: block.location || "Remote" },
     { key: "focus", value: block.rolePills.join(" \xB7 ") || "Systems & Tooling" },
     { key: "tagline", value: block.taglines[0] || block.greeting || "Building cleanly." }
   ];
-  const yamlRows = (block.yamlLines && block.yamlLines.length > 0 ? block.yamlLines : defaultYamlLines).slice(0, 9);
+  const yamlRows = (block.yamlLines && block.yamlLines.length > 0 ? block.yamlLines : defaultYamlLines).slice(0, 18);
   const slot = visual === "portrait" ? renderVisualSlot({
     visual: "portrait",
     block,
@@ -2393,8 +4573,8 @@ function renderVimSplit(block, ctx, mode) {
     t,
     mono: fonts.mono,
     x: visualPaneX + 24,
-    y: 106,
-    size: 224,
+    y: 96,
+    size: 256,
     anim,
     floatClass: idFloat,
     pulseClass: idPulse
@@ -2405,9 +4585,9 @@ function renderVimSplit(block, ctx, mode) {
     mode,
     t,
     mono: fonts.mono,
-    x: visualPaneX + 46,
-    y: 128,
-    size: 175,
+    x: visualPaneX + 64,
+    y: 132,
+    size: 176,
     anim,
     floatClass: idFloat,
     pulseClass: idPulse
@@ -2418,8 +4598,8 @@ function renderVimSplit(block, ctx, mode) {
     mode,
     t,
     mono: fonts.mono,
-    x: visualPaneX + 30,
-    y: 146,
+    x: visualPaneX + 46,
+    y: 158,
     size: 132,
     cardWidth: 212,
     cardHeight: 132,
@@ -2429,20 +4609,40 @@ function renderVimSplit(block, ctx, mode) {
   }) : {
     def: "",
     css: "",
-    markup: `<rect x="${visualPaneX + 24}" y="106" width="224" height="224" rx="8" fill="${t.bg}" stroke="${t.border}" stroke-width="1"/>
-    <circle cx="${visualPaneX + 136}" cy="196" r="46" fill="${t.accent}" fill-opacity="0.22" stroke="${t.accent}" stroke-width="2"/>
-    <circle cx="${visualPaneX + 136}" cy="196" r="24" fill="${t.accentSecondary}" fill-opacity="0.35"/>
-    <text x="${visualPaneX + 136}" y="286" text-anchor="middle" font-family="${fonts.mono}" font-size="11" font-weight="600" fill="${t.textMuted}">${escapeXml(truncateText(block.title, 22))}</text>`
+    pointCount: 0,
+    activeLogos: [],
+    markup: `<rect x="${visualPaneX + 24}" y="96" width="256" height="256" rx="10" fill="${t.bg}" stroke="${t.border}" stroke-width="1"/>
+    <circle cx="${visualPaneX + 152}" cy="208" r="52" fill="${t.accent}" fill-opacity="0.22" stroke="${t.accent}" stroke-width="2"/>
+    <circle cx="${visualPaneX + 152}" cy="208" r="28" fill="${t.accentSecondary}" fill-opacity="0.35"/>
+    <text x="${visualPaneX + 152}" y="310" text-anchor="middle" font-family="${fonts.mono}" font-size="11" font-weight="600" fill="${t.textMuted}">${escapeXml(truncateText(block.title, 22))}</text>`
   };
-  const lineValMax = hideLeftPane ? 76 : 46;
+  const rowStep = yamlRows.length > 13 ? 16.5 : 19.5;
+  const lineFontSize = yamlRows.length > 13 ? "11.2" : "12";
+  const lineValMax = hideLeftPane ? 76 : yamlRows.length > 13 ? 44 : 42;
   const lineMarkup = yamlRows.map((row, idx) => {
-    const y = 122 + idx * 21;
-    const lineNum = String(idx + 1).padStart(2, " ");
-    return `<text x="${yamlPaneX + 52}" y="${y}" text-anchor="end" font-family="${fonts.mono}" font-size="12" fill="${t.textMuted}" opacity="0.6">${lineNum}</text>
-  <text x="${yamlPaneX + 70}" y="${y}" font-family="${fonts.mono}" font-size="12.5"><tspan fill="${t.syntax.property}" font-weight="600">${escapeXml(truncateText(row.key, 18))}:</tspan> <tspan fill="${t.syntax.string}">${escapeXml(truncateText(row.value, lineValMax))}</tspan></text>`;
+    const y = 108 + idx * rowStep;
+    const lineNum = String(idx + 1).padStart(2, "0");
+    const isSection = row.value.trim() === "";
+    if (isSection) {
+      const label = truncateText(row.key.toUpperCase(), 18);
+      const pillW = Math.max(54, label.length * 6.8 + 16);
+      return `<rect x="${yamlPaneX + 14}" y="${y - 10}" width="2.5" height="13" rx="1" fill="${t.accentSecondary}"/>
+  <text x="${yamlPaneX + 36}" y="${y}" text-anchor="end" font-family="${fonts.mono}" font-size="9.5" fill="${t.textMuted}" opacity="0.45">${lineNum}</text>
+  <rect x="${yamlPaneX + 46}" y="${y - 10}" width="${pillW}" height="14" rx="4" fill="${t.accentSecondary}" fill-opacity="0.16" stroke="${t.accentSecondary}" stroke-opacity="0.38" stroke-width="0.8"/>
+  <text x="${yamlPaneX + 46 + pillW / 2}" y="${y - 0.5}" text-anchor="middle" font-family="${fonts.mono}" font-size="8.8" font-weight="700" letter-spacing="0.06em" fill="${t.accentSecondary}">${escapeXml(label)}</text>`;
+    }
+    return `<text x="${yamlPaneX + 36}" y="${y}" text-anchor="end" font-family="${fonts.mono}" font-size="9.5" fill="${t.textMuted}" opacity="0.42">${lineNum}</text>
+  <text x="${yamlPaneX + 54}" y="${y}" font-family="${fonts.mono}" font-size="${lineFontSize}"><tspan fill="${t.accent}" font-weight="600">${escapeXml(truncateText(row.key, 18))}</tspan><tspan fill="${t.textMuted}">:</tspan> <tspan fill="${t.text}">${escapeXml(truncateText(row.value, lineValMax))}</tspan></text>`;
   }).join("\n  ");
-  const curY = 122 + yamlRows.length * 21;
-  const defs = [pat.def, slot.def].filter(Boolean).join("\n    ");
+  const curY = 108 + yamlRows.length * rowStep;
+  const defs = [
+    showAccentBar ? `<linearGradient id="${idBar}" x1="0" y1="0" x2="900" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${t.accent}"/>
+      <stop offset="100%" stop-color="${t.accentSecondary}"/>
+    </linearGradient>` : "",
+    pat.def,
+    slot.def
+  ].filter(Boolean).join("\n    ");
   const style = [
     anim ? `@keyframes ${idBlink}-kf { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes ${idFloat}-kf { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
@@ -2453,39 +4653,247 @@ function renderVimSplit(block, ctx, mode) {
     slot.css,
     reducedMotionCss(anim)
   ].filter(Boolean).join("\n");
-  const paneHeader = visual === "portrait" ? `dither://${block.portrait?.algorithm ?? "atkinson"}-32px` : visual === "code-card" ? "status://snippet" : "emblem://preview";
-  const visualPane = hideLeftPane ? "" : `<rect x="${visualPaneX}" y="54" width="272" height="288" rx="8" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
-  <line x1="${visualPaneX}" y1="84" x2="${visualPaneX + 272}" y2="84" stroke="${t.border}" stroke-width="1"/>
-  <text x="${visualPaneX + 14}" y="73" font-family="${fonts.mono}" font-size="11" font-weight="700" fill="${t.accent}">${paneHeader}</text>
-  ${slot.markup}`;
+  const bitLabel = block.portrait?.bitDepth === "1bit" || block.portrait?.algorithm === "floyd-steinberg" ? "1B" : "2B";
+  const paneTag = visual === "portrait" && block.portrait ? `SIGNAL \xB7 ${block.portrait.size}PX/${bitLabel}` : visual === "code-card" ? "SNIPPET \xB7 TS" : "EMBLEM \xB7 LIVE";
+  const formatLogoTag = (name) => {
+    const low = name.toLowerCase();
+    if (low === "kubernetes") return "K8S";
+    if (low === "terraform") return "TF";
+    return name.toUpperCase();
+  };
+  const activeLogos = slot.activeLogos ?? [];
+  const chipLabels = visual === "portrait" && activeLogos.length > 0 ? activeLogos.slice(0, 3).map(formatLogoTag) : [visual === "portrait" ? "DITHER" : "VECTOR"];
+  let chipX = visualPaneX + 14;
+  const morphChips = chipLabels.map((lbl) => {
+    const w = Math.max(40, lbl.length * 6.2 + 12);
+    const out = `<rect x="${chipX}" y="${footerTop + 7}" width="${w}" height="16" rx="4" fill="${t.bg}" stroke="${t.accent}" stroke-opacity="0.45" stroke-width="0.9"/>
+  <text x="${chipX + w / 2}" y="${footerTop + 18}" text-anchor="middle" font-family="${fonts.mono}" font-size="8.2" font-weight="700" fill="${t.accent}">${escapeXml(lbl)}</text>`;
+    chipX += w + 5;
+    return out;
+  }).join("\n  ");
+  const ptsTag = visual === "portrait" && block.portrait ? `${String(slot.pointCount ?? 0).padStart(4, "0")} PTS` : "SVG";
+  const rulerTicks = Array.from({ length: 17 }, (_, i) => {
+    const tx = visualPaneX + 18 + i * 16.8;
+    const th = i % 4 === 0 ? 6 : 3;
+    return `<line x1="${tx.toFixed(1)}" y1="86" x2="${tx.toFixed(1)}" y2="${86 + th}" stroke="${t.accentSecondary}" stroke-opacity="0.4" stroke-width="1"/>`;
+  }).join("");
+  const visualPane = hideLeftPane ? "" : `<rect x="${visualPaneX}" y="${paneY}" width="${paneW}" height="${paneH}" rx="10" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
+  <line x1="${visualPaneX}" y1="84" x2="${visualPaneX + paneW}" y2="84" stroke="${t.border}" stroke-width="1"/>
+  <rect x="${visualPaneX + 12}" y="61" width="${Math.max(96, paneTag.length * 6 + 16)}" height="18" rx="5" fill="${t.accentSecondary}" fill-opacity="0.14" stroke="${t.accentSecondary}" stroke-opacity="0.38" stroke-width="0.8"/>
+  <text x="${visualPaneX + 20}" y="73" font-family="${fonts.mono}" font-size="9" font-weight="700" letter-spacing="0.06em" fill="${t.accentSecondary}">${paneTag}</text>
+  ${rulerTicks}
+  ${slot.markup}
+  <line x1="${visualPaneX}" y1="${footerTop}" x2="${visualPaneX + paneW}" y2="${footerTop}" stroke="${t.border}" stroke-width="1"/>
+  <path d="M${visualPaneX + 1} ${footerTop + 1} H${visualPaneX + paneW - 1} V${paneY + paneH - 10} A9 9 0 0 1 ${visualPaneX + paneW - 10} ${paneY + paneH - 1} H${visualPaneX + 10} A9 9 0 0 1 ${visualPaneX + 1} ${paneY + paneH - 10} Z" fill="${t.surfaceAlt}"/>
+  ${morphChips}
+  <text x="${visualPaneX + paneW - 12}" y="${footerTop + 18}" text-anchor="end" font-family="${fonts.mono}" font-size="8.6" font-weight="600" fill="${t.textMuted}">${ptsTag}</text>`;
   const statusRight = yamlPaneX + yamlPaneW;
-  const body = `  <rect x="1" y="1" width="898" height="358" rx="${rx}" fill="${t.bg}"${showBorder ? ` stroke="${t.border}" stroke-width="1.5"` : ""}/>
+  const handle = truncateText(`@${ctx.metrics.username || "dev"}`, 20);
+  const handleW = Math.max(74, handle.length * 6.8 + 20);
+  const statusText = truncateText(block.statusBadge || "ONLINE", 16).toUpperCase();
+  const statusPillW = Math.max(76, statusText.length * 6.5 + 26);
+  const body = `  <rect x="1" y="1" width="898" height="${canvasH - 2}" rx="${rx}" fill="${t.bg}"${showBorder ? ` stroke="${t.border}" stroke-width="1.5"` : ""}/>
   ${pat.rect}
-  <path d="M2 ${rx + 1} A${rx} ${rx} 0 0 1 ${rx + 1} 2 H${899 - rx} A${rx} ${rx} 0 0 1 898 ${rx + 1} V38 H2 Z" fill="${t.surfaceAlt}"/>
-  <line x1="2" y1="38" x2="898" y2="38" stroke="${t.border}" stroke-width="1"/>
-  <circle cx="24" cy="20" r="5.5" fill="#ff5f57"/>
-  <circle cx="42" cy="20" r="5.5" fill="#febc2e"/>
-  <circle cx="60" cy="20" r="5.5" fill="#28c840"/>
-  <text x="450" y="24" text-anchor="middle" font-family="${fonts.mono}" font-size="12" font-weight="600" fill="${t.textMuted}">${escapeXml(winTitle)}</text>
+  <path d="M2 ${rx + 1} A${rx} ${rx} 0 0 1 ${rx + 1} 2 H${899 - rx} A${rx} ${rx} 0 0 1 898 ${rx + 1} V40 H2 Z" fill="${t.surfaceAlt}"/>
+  ${showAccentBar ? `<rect x="${rx}" y="1.5" width="${900 - rx * 2}" height="3" rx="1.5" fill="url(#${idBar})"/>` : ""}
+  <line x1="2" y1="40" x2="898" y2="40" stroke="${t.border}" stroke-width="1"/>
+  <polygon points="28,12 37,21 28,30 19,21" fill="${t.accent}" fill-opacity="0.2" stroke="${t.accent}" stroke-width="1.5"/>
+  <circle cx="28" cy="21" r="2.8" fill="${t.accent}"/>
+  <text x="48" y="25" font-family="${fonts.mono}" font-size="11.5" font-weight="700" fill="${t.text}">octokraft</text>
+  <rect x="122" y="11" width="${Math.max(106, fileName.length * 7 + 28)}" height="20" rx="6" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
+  <circle cx="134" cy="21" r="2.6" fill="${t.accentSecondary}"/>
+  <text x="144" y="24.5" font-family="${fonts.mono}" font-size="10.5" font-weight="600" fill="${t.textMuted}">${escapeXml(fileName)}</text>
+  <rect x="${880 - statusPillW}" y="11" width="${statusPillW}" height="20" rx="10" fill="${t.badgeBg}" stroke="${t.accent}" stroke-opacity="0.45" stroke-width="1"/>
+  <circle cx="${891 - statusPillW}" cy="21" r="3" fill="${t.accent}"${anim ? ` class="${idPulse}"` : ""}/>
+  <text x="${901 - statusPillW}" y="24.5" font-family="${fonts.mono}" font-size="9.5" font-weight="700" fill="${t.badgeText}">${escapeXml(statusText)}</text>
 
   ${visualPane}
 
-  <rect x="${yamlPaneX}" y="54" width="${yamlPaneW}" height="288" rx="8" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
+  <rect x="${yamlPaneX}" y="${paneY}" width="${yamlPaneW}" height="${paneH}" rx="10" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
   <line x1="${yamlPaneX}" y1="84" x2="${statusRight}" y2="84" stroke="${t.border}" stroke-width="1"/>
-  <text x="${yamlPaneX + 16}" y="73" font-family="${fonts.mono}" font-size="11" font-weight="700" fill="${t.syntax.keyword}">${escapeXml(fileName)}</text>
-  <text x="${statusRight - 14}" y="73" text-anchor="end" font-family="${fonts.mono}" font-size="10.5" fill="${t.textMuted}">yaml \xB7 readonly</text>
-  <text x="${yamlPaneX + 70}" y="102" font-family="${fonts.mono}" font-size="11.5" font-style="italic" fill="${t.syntax.comment}"># ${escapeXml(truncateText(block.greeting || "Welcome to my GitHub profile", hideLeftPane ? 76 : 52))}</text>
+  <text x="${yamlPaneX + 16}" y="73" font-family="${fonts.mono}" font-size="11" font-weight="700" fill="${t.text}">${escapeXml(fileName)}</text>
+  <rect x="${yamlPaneX + 24 + fileName.length * 6.9}" y="62" width="44" height="16" rx="4" fill="${t.surfaceAlt}" stroke="${t.border}" stroke-width="0.8"/>
+  <text x="${yamlPaneX + 46 + fileName.length * 6.9}" y="73" text-anchor="middle" font-family="${fonts.mono}" font-size="8.6" font-weight="700" fill="${t.textMuted}">YAML</text>
+  <rect x="${statusRight - handleW - 12}" y="61" width="${handleW}" height="18" rx="9" fill="${t.accent}" fill-opacity="0.14" stroke="${t.accent}" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="${statusRight - handleW / 2 - 12}" y="73" text-anchor="middle" font-family="${fonts.mono}" font-size="9.8" font-weight="700" fill="${t.accent}">${escapeXml(handle)}</text>
   ${lineMarkup}
-  <text x="${yamlPaneX + 52}" y="${curY}" text-anchor="end" font-family="${fonts.mono}" font-size="12" fill="${t.textMuted}" opacity="0.5">${String(yamlRows.length + 1).padStart(2, " ")}</text>
-  <rect x="${yamlPaneX + 70}" y="${curY - 11}" width="8" height="14" rx="1" fill="${t.accent}"${anim ? ` class="${idBlink}"` : ""}/>
+  ${curY < footerTop - 6 ? `<text x="${yamlPaneX + 36}" y="${curY}" text-anchor="end" font-family="${fonts.mono}" font-size="9.5" fill="${t.textMuted}" opacity="0.4">${String(yamlRows.length + 1).padStart(2, "0")}</text>
+  <rect x="${yamlPaneX + 54}" y="${curY - 10}" width="6.5" height="12" rx="1" fill="${t.accent}"${anim ? ` class="${idBlink}"` : ""}/>` : ""}
 
-  <line x1="${yamlPaneX}" y1="308" x2="${statusRight}" y2="308" stroke="${t.border}" stroke-width="1"/>
-  <path d="M${yamlPaneX + 1} 309 H${statusRight - 1} V334 A7 7 0 0 1 ${statusRight - 8} 341 H${yamlPaneX + 8} A7 7 0 0 1 ${yamlPaneX + 1} 334 Z" fill="${t.surfaceAlt}"/>
-  <rect x="${yamlPaneX + 12}" y="315" width="66" height="20" rx="4" fill="${t.accent}"/>
-  <text x="${yamlPaneX + 45}" y="329" text-anchor="middle" font-family="${fonts.mono}" font-size="10.5" font-weight="800" fill="${t.bg}">NORMAL</text>
-  <text x="${yamlPaneX + 92}" y="329" font-family="${fonts.mono}" font-size="11.5" font-weight="600" fill="${t.text}">${escapeXml(fileName)}</text>
-  <text x="${statusRight - 16}" y="329" text-anchor="end" font-family="${fonts.mono}" font-size="11" fill="${t.textMuted}">${yamlRows.length}L \xB7 ${escapeXml(truncateText(block.statusBadge || "online", 18))}</text>`;
-  return svgDoc({ width: 900, height: 360, title: block.title, defs, style, body });
+  <line x1="${yamlPaneX}" y1="${footerTop}" x2="${statusRight}" y2="${footerTop}" stroke="${t.border}" stroke-width="1"/>
+  <path d="M${yamlPaneX + 1} ${footerTop + 1} H${statusRight - 1} V${paneY + paneH - 10} A9 9 0 0 1 ${statusRight - 10} ${paneY + paneH - 1} H${yamlPaneX + 10} A9 9 0 0 1 ${yamlPaneX + 1} ${paneY + paneH - 10} Z" fill="${t.surfaceAlt}"/>
+  <text x="${yamlPaneX + 14}" y="${footerTop + 18}" font-family="${fonts.mono}" font-size="9.2" font-weight="700" fill="${t.accent}">WORKSPACE</text>
+  <text x="${yamlPaneX + 82}" y="${footerTop + 18}" font-family="${fonts.mono}" font-size="9.2" fill="${t.textMuted}">UTF-8 \xB7 LF</text>
+  <text x="${statusRight - 14}" y="${footerTop + 18}" text-anchor="end" font-family="${fonts.mono}" font-size="9.2" fill="${t.textMuted}">${yamlRows.length} LINES \xB7 ${escapeXml(truncateText((block.location || "REMOTE").toUpperCase(), 18))}</text>`;
+  return svgDoc({ width: 900, height: canvasH, title: block.title, defs, style, body });
+}
+function renderArcadeCrt(block, ctx, mode) {
+  const t = resolveHeroTokens(block, ctx, mode);
+  const fonts = pickFonts(ctx.theme.fontStyle);
+  const anim = ctx.theme.animations;
+  const rx = Math.max(12, ctx.theme.radiusPx);
+  const showBorder = block.showBorder !== false;
+  const showAccentBar = block.showAccentBar !== false;
+  const visual = resolveEffectiveVisual(block, "emblem");
+  const isLeft = block.visualPosition === "left" && visual !== "none";
+  const textX = isLeft ? visual === "code-card" ? 286 : 244 : 44;
+  const maxPillRight = isLeft ? 856 : visual === "none" ? 856 : 636;
+  const idScan = defsId(block.id, mode, "crt-scan");
+  const idCoin = defsId(block.id, mode, "crt-coin");
+  const idFloat = defsId(block.id, mode, "float");
+  const idPulse = defsId(block.id, mode, "pulse");
+  const idBar = defsId(block.id, mode, "crt-bar");
+  const slot = renderVisualSlot({
+    visual,
+    block,
+    ctx,
+    mode,
+    t,
+    mono: fonts.mono,
+    x: isLeft ? 44 : visual === "code-card" ? 644 : 696,
+    y: 58,
+    size: 146,
+    cardWidth: 212,
+    cardHeight: 132,
+    anim,
+    floatClass: idFloat,
+    pulseClass: idPulse
+  });
+  const tagline = renderTaglineMarkup({
+    block,
+    x: textX,
+    y: 162,
+    maxChars: visual === "none" ? 72 : 50,
+    className: "prompt",
+    prefix: "\u25BA ",
+    anim,
+    idBase: defsId(block.id, mode, "t")
+  });
+  const pills = renderRolePills(
+    block.rolePills,
+    textX,
+    182,
+    maxPillRight,
+    t.accentSecondary,
+    t.badgeBg,
+    t.badgeText,
+    fonts.mono
+  );
+  const defs = [
+    `<pattern id="${idScan}" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="2" fill="${mode === "dark" ? "#ffffff" : "#000000"}" fill-opacity="0.045"/>
+    </pattern>`,
+    showAccentBar ? `<linearGradient id="${idBar}" x1="0" y1="0" x2="900" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${t.accent}"/>
+      <stop offset="50%" stop-color="${t.accentSecondary}"/>
+      <stop offset="100%" stop-color="${t.accent}"/>
+    </linearGradient>` : "",
+    slot.def
+  ].filter(Boolean).join("\n    ");
+  const style = [
+    `.title { font: 800 38px ${fonts.mono}; fill: ${t.text}; letter-spacing: 0.02em; }`,
+    `.title-shadow { font: 800 38px ${fonts.mono}; fill: ${t.accent}; opacity: 0.45; letter-spacing: 0.02em; }`,
+    `.sub { font: 500 13.5px ${fonts.mono}; fill: ${t.textMuted}; }`,
+    `.prompt { font: 700 12.5px ${fonts.mono}; fill: ${t.accentSecondary}; }`,
+    anim ? `@keyframes ${idCoin}-kf { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.25; } }
+@keyframes ${idFloat}-kf { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+@keyframes ${idPulse}-kf { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.${idCoin} { animation: ${idCoin}-kf 1.3s steps(1, end) infinite; }
+.${idFloat} { animation: ${idFloat}-kf 3.6s ease-in-out infinite; }
+.${idPulse} { animation: ${idPulse}-kf 2s ease-in-out infinite; }` : "",
+    tagline.css,
+    slot.css,
+    reducedMotionCss(anim)
+  ].filter(Boolean).join("\n");
+  const score = String(
+    Math.max(1e3, ctx.metrics.totalStars * 150 + ctx.metrics.publicRepos * 420)
+  ).padStart(6, "0");
+  const body = `  <rect x="1" y="1" width="898" height="234" rx="${rx}" fill="${t.bg}"${showBorder ? ` stroke="${t.accent}" stroke-opacity="0.6" stroke-width="2"` : ""}/>
+  <rect x="10" y="10" width="880" height="216" rx="${Math.max(8, rx - 4)}" fill="${t.surface}" stroke="${t.border}" stroke-width="1.5"/>
+  <rect x="10" y="10" width="880" height="216" rx="${Math.max(8, rx - 4)}" fill="url(#${idScan})"/>
+  ${showAccentBar ? `<rect x="10" y="10" width="880" height="4" rx="2" fill="url(#${idBar})"/>` : ""}
+  <text x="36" y="37" font-family="${fonts.mono}" font-size="11" font-weight="800" fill="${t.accent}">1UP \xB7 ${escapeXml(truncateText((block.statusBadge || "PLAYER 1").toUpperCase(), 16))}</text>
+  <text x="450" y="37" text-anchor="middle" font-family="${fonts.mono}" font-size="11" font-weight="700" letter-spacing="0.12em" fill="${t.accentSecondary}"${anim ? ` class="${idCoin}"` : ""}>\u25CF INSERT COIN \u25CF</text>
+  <text x="864" y="37" text-anchor="end" font-family="${fonts.mono}" font-size="11" font-weight="800" fill="${t.text}">HI-SCORE ${score}</text>
+  <line x1="28" y1="47" x2="872" y2="47" stroke="${t.border}" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="${textX + 2.5}" y="110" class="title-shadow">${escapeXml(truncateText(block.title.toUpperCase(), visual === "none" ? 24 : 18))}</text>
+  <text x="${textX}" y="108" class="title">${escapeXml(truncateText(block.title.toUpperCase(), visual === "none" ? 24 : 18))}</text>
+  <text x="${textX}" y="136" class="sub">${escapeXml(truncateText(block.subtitle || block.greeting || "", visual === "none" ? 68 : 48))}</text>
+  ${tagline.markup}
+  ${pills}
+  ${slot.markup}`;
+  return svgDoc({ width: 900, height: 236, title: block.title, defs, style, body });
+}
+function renderRpgCard(block, ctx, mode) {
+  const t = resolveHeroTokens(block, ctx, mode);
+  const fonts = pickFonts(ctx.theme.fontStyle);
+  const anim = ctx.theme.animations;
+  const rx = ctx.theme.radiusPx;
+  const showBorder = block.showBorder !== false;
+  const visual = resolveEffectiveVisual(block, "emblem");
+  const isLeft = block.visualPosition !== "right" && visual !== "none";
+  const textX = isLeft ? visual === "code-card" ? 284 : 238 : 40;
+  const barW = visual === "none" ? 460 : 280;
+  const idBar = defsId(block.id, mode, "rpg-bar");
+  const idPulse = defsId(block.id, mode, "pulse");
+  const idFloat = defsId(block.id, mode, "float");
+  const slot = renderVisualSlot({
+    visual,
+    block,
+    ctx,
+    mode,
+    t,
+    mono: fonts.mono,
+    x: isLeft ? 38 : visual === "code-card" ? 650 : 706,
+    y: 44,
+    size: 152,
+    cardWidth: 212,
+    cardHeight: 132,
+    anim,
+    floatClass: idFloat,
+    pulseClass: idPulse
+  });
+  const stats = [
+    { label: "HP", value: 98, color: "#ef4444" },
+    { label: "MP", value: 86, color: t.accentSecondary },
+    { label: "XP", value: 92, color: t.accent }
+  ];
+  const bars = stats.map((s, idx) => {
+    const y = 132 + idx * 24;
+    const fillW = Math.round(barW * s.value / 100);
+    return `<text x="${textX}" y="${y + 10}" font-family="${fonts.mono}" font-size="10" font-weight="800" fill="${t.textMuted}">${s.label}</text>
+  <rect x="${textX + 26}" y="${y + 1}" width="${barW}" height="10" rx="5" fill="${t.surfaceAlt}" stroke="${t.border}" stroke-width="0.9"/>
+  <rect x="${textX + 26}" y="${y + 1}" width="${fillW}" height="10" rx="5" fill="${s.color}"/>
+  <text x="${textX + 34 + barW}" y="${y + 10}" font-family="${fonts.mono}" font-size="9.5" font-weight="700" fill="${t.text}">${s.value}%</text>`;
+  }).join("\n  ");
+  const defs = [
+    `<linearGradient id="${idBar}" x1="0" y1="0" x2="900" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${t.bg}"/>
+      <stop offset="100%" stop-color="${t.bgAlt}"/>
+    </linearGradient>`,
+    slot.def
+  ].filter(Boolean).join("\n    ");
+  const style = [
+    `.title { font: 800 34px ${fonts.heading}; fill: ${t.text}; }`,
+    `.sub { font: 500 13px ${fonts.body}; fill: ${t.textMuted}; }`,
+    anim ? `@keyframes ${idFloat}-kf { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+@keyframes ${idPulse}-kf { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.${idFloat} { animation: ${idFloat}-kf 4s ease-in-out infinite; }
+.${idPulse} { animation: ${idPulse}-kf 2s ease-in-out infinite; }` : "",
+    slot.css,
+    reducedMotionCss(anim)
+  ].filter(Boolean).join("\n");
+  const level = Math.min(99, Math.max(12, Math.floor(ctx.metrics.publicRepos * 1.4 + 24)));
+  const body = `  <rect x="1" y="1" width="898" height="238" rx="${rx}" fill="url(#${idBar})"${showBorder ? ` stroke="${t.accentSecondary}" stroke-opacity="0.55" stroke-width="1.8"` : ""}/>
+  <rect x="14" y="14" width="872" height="212" rx="${Math.max(8, rx - 3)}" fill="${t.surface}" fill-opacity="0.88" stroke="${t.border}" stroke-width="1"/>
+  <rect x="${textX}" y="34" width="144" height="20" rx="6" fill="${t.badgeBg}" stroke="${t.accent}" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="${textX + 72}" y="47.5" text-anchor="middle" font-family="${fonts.mono}" font-size="9.5" font-weight="800" fill="${t.badgeText}">LVL ${level} \xB7 ${escapeXml(truncateText((block.statusBadge || "HERO").toUpperCase(), 12))}</text>
+  <text x="${textX}" y="92" class="title">${escapeXml(truncateText(block.title, visual === "none" ? 28 : 22))}</text>
+  <text x="${textX}" y="114" class="sub">${escapeXml(truncateText(block.subtitle || block.greeting || "", visual === "none" ? 74 : 52))}</text>
+  ${bars}
+  <text x="${textX}" y="210" font-family="${fonts.mono}" font-size="10.5" font-weight="600" fill="${t.accent}">${escapeXml(truncateText(block.taglines[0] || block.rolePills.join(" \xB7 ") || "Ready for the next quest", 56))}</text>
+  ${slot.markup}`;
+  return svgDoc({ width: 900, height: 240, title: block.title, defs, style, body });
 }
 function renderHero(block, ctx) {
   const pick = (mode) => {
@@ -2502,11 +4910,15 @@ function renderHero(block, ctx) {
         return renderVimSplit(block, ctx, mode);
       case "spotlight-glass":
         return renderSpotlightGlass(block, ctx, mode);
+      case "arcade-crt":
+        return renderArcadeCrt(block, ctx, mode);
+      case "rpg-card":
+        return renderRpgCard(block, ctx, mode);
       default:
         return renderTerminalDev(block, ctx, mode);
     }
   };
-  const height = block.variant === "vim-split" ? 360 : block.variant === "bento-cover" || block.variant === "spotlight-glass" ? 240 : block.variant === "aurora-wave" ? 230 : block.variant === "cyber-grid" ? 220 : block.variant === "minimal-swiss" ? 200 : 210;
+  const height = block.variant === "vim-split" ? 408 : block.variant === "arcade-crt" ? 236 : block.variant === "bento-cover" || block.variant === "spotlight-glass" || block.variant === "rpg-card" ? 240 : block.variant === "aurora-wave" ? 230 : block.variant === "cyber-grid" ? 220 : block.variant === "minimal-swiss" ? 200 : 210;
   return [
     {
       assetKey: block.id,
@@ -2516,6 +4928,142 @@ function renderHero(block, ctx) {
       dark: pick("dark"),
       light: pick("light"),
       alt: `${block.title} \u2014 ${block.subtitle}`.trim()
+    }
+  ];
+}
+
+// ../packages/core/src/renderers/music-player.ts
+function renderEqualizer(x, baseY, bars, maxH, color, secondary, anim, idPrefix) {
+  const heights = [0.45, 0.85, 0.62, 1, 0.55, 0.9, 0.4, 0.78, 0.66, 0.92];
+  const markup = [];
+  const css = [];
+  for (let i = 0; i < bars; i++) {
+    const bx = x + i * 11;
+    const frac = heights[i % heights.length] ?? 0.6;
+    const h = Math.round(maxH * frac);
+    const cls = `${idPrefix}-${i}`;
+    const fill = i % 3 === 0 ? secondary : color;
+    markup.push(
+      `<rect x="${bx}" y="${baseY - h}" width="7" height="${h}" rx="2" fill="${fill}"${anim ? ` class="${cls}"` : ""}/>`
+    );
+    if (anim) {
+      const dur = (0.8 + i % 4 * 0.22).toFixed(2);
+      css.push(
+        `@keyframes ${cls}-kf { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.32); } }
+.${cls} { transform-origin: ${bx + 3.5}px ${baseY}px; animation: ${cls}-kf ${dur}s ease-in-out infinite; }`
+      );
+    }
+  }
+  return { markup: markup.join("\n  "), css: css.join("\n") };
+}
+function renderMusicPlayerMode(block, ctx, mode) {
+  const t = ctx.theme[mode];
+  const fonts = pickFonts(ctx.theme.fontStyle);
+  const anim = ctx.theme.animations;
+  const rx = ctx.theme.radiusPx;
+  const pct = Math.max(0, Math.min(100, block.elapsedPercent));
+  const eq = renderEqualizer(
+    756,
+    102,
+    9,
+    46,
+    t.accent,
+    t.accentSecondary,
+    anim,
+    defsId(block.id, mode, "eq")
+  );
+  const idSpin1 = defsId(block.id, mode, "sp1");
+  const idSpin2 = defsId(block.id, mode, "sp2");
+  const idDisc = defsId(block.id, mode, "disc");
+  const spinCss = !anim ? "" : block.deckStyle === "vinyl" ? `@keyframes ${idDisc}-kf { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.${idDisc} { transform-origin: 90px 82px; animation: ${idDisc}-kf 6s linear infinite; }` : block.deckStyle === "cassette" ? `@keyframes ${idSpin1}-kf { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.${idSpin1} { transform-origin: 64px 86px; animation: ${idSpin1}-kf 3.2s linear infinite; }
+.${idSpin2} { transform-origin: 122px 86px; animation: ${idSpin1}-kf 3.2s linear infinite; }` : "";
+  const css = [eq.css, spinCss, reducedMotionCss(anim)].filter(Boolean).join("\n");
+  if (block.deckStyle === "winamp") {
+    const winEq = renderEqualizer(
+      34,
+      128,
+      10,
+      54,
+      t.accent,
+      t.accentSecondary,
+      anim,
+      defsId(block.id, mode, "wa")
+    );
+    const waBarW = 590;
+    const waFill = Math.round(waBarW * pct / 100);
+    const body2 = `  <rect x="1" y="1" width="898" height="162" rx="${rx}" fill="${t.bg}" stroke="${t.accent}" stroke-opacity="0.55" stroke-width="1.5"/>
+  <path d="M2 ${rx + 1} A${rx} ${rx} 0 0 1 ${rx + 1} 2 H${899 - rx} A${rx} ${rx} 0 0 1 898 ${rx + 1} V32 H2 Z" fill="${t.surfaceAlt}"/>
+  <line x1="2" y1="32" x2="898" y2="32" stroke="${t.border}" stroke-width="1"/>
+  <text x="20" y="21" font-family="${fonts.mono}" font-size="10.5" font-weight="800" letter-spacing="0.08em" fill="${t.accent}">OCTOKRAFT DECK // WINAMP MODE</text>
+  <text x="878" y="21" text-anchor="end" font-family="${fonts.mono}" font-size="10" fill="${t.textMuted}">${escapeXml(truncateText(block.bpmLabel || "128 BPM \xB7 STEREO", 28))}</text>
+  <rect x="22" y="48" width="136" height="94" rx="8" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
+  ${winEq.markup}
+  <rect x="176" y="48" width="702" height="44" rx="8" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
+  <text x="196" y="75" font-family="${fonts.mono}" font-size="17" font-weight="700" fill="${t.text}">${escapeXml(truncateText(block.trackTitle, 42))}</text>
+  <text x="862" y="75" text-anchor="end" font-family="${fonts.mono}" font-size="12" font-weight="700" fill="${t.accentSecondary}">${escapeXml(truncateText(block.duration || "03:42", 12))}</text>
+  <text x="180" y="114" font-family="${fonts.mono}" font-size="11.5" fill="${t.textMuted}">${escapeXml(truncateText(`${block.artist || "Unknown"} \u2014 ${block.album || "Studio Session"}`, 58))}</text>
+  <rect x="180" y="128" width="${waBarW}" height="9" rx="4.5" fill="${t.surfaceAlt}" stroke="${t.border}" stroke-width="0.8"/>
+  <rect x="180" y="128" width="${waFill}" height="9" rx="4.5" fill="${t.accent}"/>
+  <circle cx="${180 + waFill}" cy="132.5" r="6" fill="${t.accentSecondary}"/>
+  <text x="876" y="136" text-anchor="end" font-family="${fonts.mono}" font-size="10.5" font-weight="700" fill="${t.accent}">\u25B6 PLAY</text>`;
+    return svgDoc({
+      width: 900,
+      height: 164,
+      title: block.trackTitle,
+      style: [winEq.css, reducedMotionCss(anim)].filter(Boolean).join("\n"),
+      body: body2
+    });
+  }
+  const leftDeck = block.deckStyle === "vinyl" ? `<g${anim ? ` class="${idDisc}"` : ""}>
+    <circle cx="90" cy="82" r="56" fill="#18181b" stroke="${t.border}" stroke-width="2"/>
+    <circle cx="90" cy="82" r="44" fill="none" stroke="#52525b" stroke-opacity="0.45" stroke-width="1"/>
+    <circle cx="90" cy="82" r="34" fill="none" stroke="#52525b" stroke-opacity="0.45" stroke-width="1"/>
+    <circle cx="90" cy="82" r="22" fill="${t.accent}"/>
+    <rect x="76" y="71" width="28" height="4" rx="2" fill="${t.accentSecondary}"/>
+    <circle cx="90" cy="82" r="6" fill="${t.surface}"/>
+  </g>
+  <circle cx="144" cy="36" r="7" fill="${t.textMuted}"/>
+  <path d="M144 36 L128 106 L118 112" fill="none" stroke="${t.text}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` : `<rect x="26" y="34" width="134" height="96" rx="10" fill="${t.bg}" stroke="${t.border}" stroke-width="2"/>
+  <rect x="34" y="42" width="118" height="18" rx="4" fill="${t.accent}"/>
+  <rect x="34" y="60" width="118" height="6" fill="${t.accentSecondary}"/>
+  <rect x="40" y="70" width="106" height="32" rx="5" fill="${t.surfaceAlt}"/>
+  <g${anim ? ` class="${idSpin1}"` : ""}>
+    <circle cx="64" cy="86" r="10.5" fill="${t.text}"/>
+    <line x1="64" y1="78" x2="64" y2="94" stroke="${t.bg}" stroke-width="2.6"/>
+    <line x1="56" y1="86" x2="72" y2="86" stroke="${t.bg}" stroke-width="2.6"/>
+  </g>
+  <g${anim ? ` class="${idSpin2}"` : ""}>
+    <circle cx="122" cy="86" r="10.5" fill="${t.text}"/>
+    <line x1="122" y1="78" x2="122" y2="94" stroke="${t.bg}" stroke-width="2.6"/>
+    <line x1="114" y1="86" x2="130" y2="86" stroke="${t.bg}" stroke-width="2.6"/>
+  </g>
+  <path d="M46 130 L54 112 H132 L140 130 Z" fill="${t.surfaceAlt}"/>`;
+  const barW = 500;
+  const fillW = Math.round(barW * pct / 100);
+  const body = `  <rect x="1" y="1" width="898" height="162" rx="${rx}" fill="${t.surface}" stroke="${t.border}" stroke-width="1.5"/>
+  ${leftDeck}
+  <text x="188" y="46" font-family="${fonts.mono}" font-size="10" font-weight="700" letter-spacing="0.1em" fill="${t.accent}">\u25CF NOW PLAYING \xB7 ${block.deckStyle.toUpperCase()} DECK</text>
+  <text x="188" y="76" font-family="${fonts.heading}" font-size="23" font-weight="800" fill="${t.text}">${escapeXml(truncateText(block.trackTitle, 32))}</text>
+  <text x="188" y="99" font-family="${fonts.body}" font-size="13" fill="${t.textMuted}">${escapeXml(truncateText(`${block.artist || "Unknown"} \xB7 ${block.album || "Studio"}`, 46))}</text>
+  <rect x="188" y="118" width="${barW}" height="7" rx="3.5" fill="${t.surfaceAlt}" stroke="${t.border}" stroke-width="0.6"/>
+  <rect x="188" y="118" width="${fillW}" height="7" rx="3.5" fill="${t.accent}"/>
+  <text x="188" y="140" font-family="${fonts.mono}" font-size="9.5" fill="${t.textMuted}">${escapeXml(truncateText(block.bpmLabel || "128 BPM", 24))}</text>
+  <text x="${188 + barW}" y="140" text-anchor="end" font-family="${fonts.mono}" font-size="9.5" font-weight="700" fill="${t.accentSecondary}">${escapeXml(truncateText(block.duration || "03:42", 12))}</text>
+  ${eq.markup}`;
+  return svgDoc({ width: 900, height: 164, title: block.trackTitle, style: css, body });
+}
+function renderMusicPlayer(block, ctx) {
+  return [
+    {
+      assetKey: block.id,
+      filenameBase: block.id,
+      width: 900,
+      height: 164,
+      dark: renderMusicPlayerMode(block, ctx, "dark"),
+      light: renderMusicPlayerMode(block, ctx, "light"),
+      alt: `${block.trackTitle} \u2014 ${block.artist}`.trim()
     }
   ];
 }
@@ -2534,7 +5082,10 @@ function renderOne4(block, ctx, mode) {
     mode,
     blockId: `${block.id}-emb`,
     animations: anim,
-    customEmblems: ctx.customEmblems
+    customEmblems: ctx.customEmblems,
+    emblemStyle: block.emblemStyle,
+    emblemPalette: block.emblemPalette,
+    emblemVariant: block.emblemVariant
   });
   const rows = entries.map((entry, idx) => {
     const y = 78 + idx * 24;
@@ -2725,7 +5276,7 @@ function polarPoint(radius, idx, total) {
   const angle = -Math.PI / 2 + idx * Math.PI * 2 / total;
   return [Math.cos(angle) * radius, Math.sin(angle) * radius];
 }
-function fmt(n) {
+function fmt2(n) {
   return n.toFixed(1);
 }
 function renderChartGroup(chart, cx, cy, maxRadius, accent, text, textMuted, border, fontHeading, fontBody, animClass) {
@@ -2735,26 +5286,26 @@ function renderChartGroup(chart, cx, cy, maxRadius, accent, text, textMuted, bor
   const rings = ringLevels.map((level, rIdx) => {
     const pts = Array.from({ length: total }, (_, i) => {
       const [x, y] = polarPoint(maxRadius * level, i, total);
-      return `${fmt(x)},${fmt(y)}`;
+      return `${fmt2(x)},${fmt2(y)}`;
     }).join(" ");
     const opacity = (0.9 - rIdx * 0.16).toFixed(2);
     return `<polygon points="${pts}" fill="none" stroke="${border}" stroke-width="1" stroke-opacity="${opacity}"/>`;
   }).join("\n    ");
   const spokes = Array.from({ length: total }, (_, i) => {
     const [x, y] = polarPoint(maxRadius, i, total);
-    return `<line x1="0" y1="0" x2="${fmt(x)}" y2="${fmt(y)}" stroke="${border}" stroke-width="1" stroke-opacity="0.7"/>`;
+    return `<line x1="0" y1="0" x2="${fmt2(x)}" y2="${fmt2(y)}" stroke="${border}" stroke-width="1" stroke-opacity="0.7"/>`;
   }).join("\n    ");
   const dataCoords = axes.map((axis, i) => {
     const pct = Math.max(0, Math.min(100, axis.value)) / 100;
     return polarPoint(maxRadius * pct, i, total);
   });
-  const dataPoints = dataCoords.map(([x, y]) => `${fmt(x)},${fmt(y)}`).join(" ");
-  const dots = dataCoords.map(([x, y]) => `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="3.4" fill="${accent}"/>`).join("\n      ");
+  const dataPoints = dataCoords.map(([x, y]) => `${fmt2(x)},${fmt2(y)}`).join(" ");
+  const dots = dataCoords.map(([x, y]) => `<circle cx="${fmt2(x)}" cy="${fmt2(y)}" r="3.4" fill="${accent}"/>`).join("\n      ");
   const labels = axes.map((axis, i) => {
     const [lx, ly] = polarPoint(maxRadius + 20, i, total);
     const anchor = Math.abs(lx) < 10 ? "middle" : lx > 0 ? "start" : "end";
     const label = truncateText(axis.label, 18);
-    return `<text x="${fmt(lx)}" y="${fmt(ly + 3)}" text-anchor="${anchor}" font-family="${fontBody}" font-size="11.5" font-weight="600" fill="${textMuted}">${escapeXml(label)}</text>`;
+    return `<text x="${fmt2(lx)}" y="${fmt2(ly + 3)}" text-anchor="${anchor}" font-family="${fontBody}" font-size="11.5" font-weight="600" fill="${textMuted}">${escapeXml(label)}</text>`;
   }).join("\n    ");
   const titleY = -maxRadius - 38;
   return `<g transform="translate(${cx}, ${cy})">
@@ -4024,6 +6575,10 @@ function renderBlockAssets(block, ctx) {
       return renderFeaturedProjects(block, ctx);
     case "now-timeline":
       return renderNowTimeline(block, ctx);
+    case "achievements":
+      return renderAchievements(block, ctx);
+    case "music-player":
+      return renderMusicPlayer(block, ctx);
     case "divider":
       return renderDivider(block, ctx);
     case "tech-stack":
@@ -8394,6 +10949,16 @@ var safeReadmePathSchema = external_exports.string().refine(
   (v) => isSafeRelativePath(v) && v.toLowerCase().endsWith(".md"),
   "Must be a safe relative .md file path"
 );
+var EMBLEM_STYLES = ["clean", "pixel-8bit", "mosaic"];
+var EMBLEM_PALETTE_IDS = [
+  "classic",
+  "theme",
+  "cyber-neon",
+  "sunset-fire",
+  "emerald-matrix",
+  "mono-ice"
+];
+var EMBLEM_VARIANTS = ["classic", "alt"];
 var customEmblemSchema = external_exports.object({
   name: external_exports.string().min(1).max(40),
   palette: external_exports.record(external_exports.string().length(1), hexColorSchema).refine(
@@ -8401,7 +10966,9 @@ var customEmblemSchema = external_exports.object({
     "Palette supports up to 6 single-character keys (dot is reserved for transparent)"
   ),
   grid: external_exports.array(external_exports.string().length(16)).length(16),
-  effect: external_exports.enum(["none", "glow", "twinkle", "float"]).default("none")
+  effect: external_exports.enum(["none", "glow", "twinkle", "float"]).default("none"),
+  renderStyle: external_exports.enum(["pixel-8bit", "mosaic", "smooth"]).optional(),
+  baseBuiltin: external_exports.string().max(32).optional()
 }).superRefine((emblem, ctx) => {
   for (let r = 0; r < emblem.grid.length; r++) {
     const row = emblem.grid[r] ?? "";
@@ -8429,10 +10996,54 @@ var baseBlockSchema = external_exports.object({
   id: slugIdSchema,
   enabled: external_exports.boolean()
 });
+var MORPH_LOGO_IDS = [
+  "linux",
+  "kubernetes",
+  "docker",
+  "github",
+  "rust",
+  "terraform",
+  "python",
+  "react"
+];
+var customMorphLogoSchema = external_exports.object({
+  name: external_exports.string().min(1).max(28),
+  size: external_exports.literal(128),
+  packedBits: external_exports.string().min(16).max(3600)
+});
 var ditherPortraitSchema = external_exports.object({
-  size: external_exports.literal(32),
-  pixels: external_exports.string().length(1024).regex(/^[0-3]+$/, "Pixels must contain 1024 digits in range 0-3"),
-  algorithm: external_exports.enum(["atkinson", "bayer", "posterize"]).default("atkinson")
+  size: external_exports.union([
+    external_exports.literal(8),
+    external_exports.literal(16),
+    external_exports.literal(32),
+    external_exports.literal(64),
+    external_exports.literal(128),
+    external_exports.literal(180),
+    external_exports.literal(256)
+  ]),
+  bitDepth: external_exports.enum(["1bit", "2bit"]).optional(),
+  pixels: external_exports.string().regex(/^[0-3]+$/, "Pixels must contain digits in range 0-3").optional(),
+  packedBits: external_exports.string().min(4).max(24e3).optional(),
+  algorithm: external_exports.enum(["floyd-steinberg", "atkinson", "bayer", "posterize"]).default("floyd-steinberg"),
+  morphLogos: external_exports.array(external_exports.enum(MORPH_LOGO_IDS)).max(3).optional(),
+  customMorphLogo: customMorphLogoSchema.optional(),
+  morphShuffle: external_exports.boolean().optional(),
+  morphSeed: external_exports.number().int().min(0).max(999999).optional()
+}).superRefine((portrait, ctx) => {
+  if (!portrait.pixels && !portrait.packedBits) {
+    ctx.addIssue({
+      code: external_exports.ZodIssueCode.custom,
+      path: ["packedBits"],
+      message: "Portrait requires either pixels or packedBits"
+    });
+  }
+  if (portrait.pixels && portrait.pixels.length !== portrait.size * portrait.size) {
+    ctx.addIssue({
+      code: external_exports.ZodIssueCode.custom,
+      path: ["pixels"],
+      message: `Pixels length must equal ${portrait.size * portrait.size}`
+    });
+  }
 });
 var heroBlockSchema = baseBlockSchema.extend({
   type: external_exports.literal("hero"),
@@ -8443,7 +11054,9 @@ var heroBlockSchema = baseBlockSchema.extend({
     "minimal-swiss",
     "bento-cover",
     "vim-split",
-    "spotlight-glass"
+    "spotlight-glass",
+    "arcade-crt",
+    "rpg-card"
   ]),
   greeting: external_exports.string().max(60),
   title: external_exports.string().min(1).max(48),
@@ -8453,6 +11066,9 @@ var heroBlockSchema = baseBlockSchema.extend({
   statusBadge: external_exports.string().max(32),
   location: external_exports.string().max(40),
   emblemId: external_exports.string().max(60).optional(),
+  emblemStyle: external_exports.enum(EMBLEM_STYLES).optional(),
+  emblemPalette: external_exports.enum(EMBLEM_PALETTE_IDS).optional(),
+  emblemVariant: external_exports.enum(EMBLEM_VARIANTS).optional(),
   portrait: ditherPortraitSchema.optional(),
   pattern: external_exports.enum(["auto", "dots", "grid", "diagonal", "none"]).optional(),
   visualMode: external_exports.enum(["auto", "emblem", "portrait", "code-card", "none"]).optional(),
@@ -8461,13 +11077,14 @@ var heroBlockSchema = baseBlockSchema.extend({
   secondaryOverride: hexColorSchema.optional(),
   showGlow: external_exports.boolean().optional(),
   showBorder: external_exports.boolean().optional(),
+  showAccentBar: external_exports.boolean().optional(),
   windowTitle: external_exports.string().max(48).optional(),
   yamlLines: external_exports.array(
     external_exports.object({
       key: external_exports.string().min(1).max(24),
       value: external_exports.string().max(64)
     })
-  ).max(10).optional()
+  ).max(18).optional()
 });
 var typingBannerBlockSchema = baseBlockSchema.extend({
   type: external_exports.literal("typing-banner"),
@@ -8496,6 +11113,9 @@ var skillRadarBlockSchema = baseBlockSchema.extend({
 var emblemBlockSchema = baseBlockSchema.extend({
   type: external_exports.literal("emblem"),
   emblemId: external_exports.string().min(1).max(60),
+  emblemStyle: external_exports.enum(EMBLEM_STYLES).optional(),
+  emblemPalette: external_exports.enum(EMBLEM_PALETTE_IDS).optional(),
+  emblemVariant: external_exports.enum(EMBLEM_VARIANTS).optional(),
   caption: external_exports.string().max(80),
   subcaption: external_exports.string().max(100)
 });
@@ -8503,6 +11123,9 @@ var neofetchBlockSchema = baseBlockSchema.extend({
   type: external_exports.literal("neofetch"),
   windowTitle: external_exports.string().max(60),
   emblemId: external_exports.string().max(60).optional(),
+  emblemStyle: external_exports.enum(EMBLEM_STYLES).optional(),
+  emblemPalette: external_exports.enum(EMBLEM_PALETTE_IDS).optional(),
+  emblemVariant: external_exports.enum(EMBLEM_VARIANTS).optional(),
   prompt: external_exports.string().max(60),
   entries: external_exports.array(
     external_exports.object({
@@ -8621,6 +11244,29 @@ var socialDockBlockSchema = baseBlockSchema.extend({
   ).max(12),
   footerNote: external_exports.string().max(140)
 });
+var achievementItemSchema = external_exports.object({
+  title: external_exports.string().min(1).max(32),
+  subtitle: external_exports.string().max(44),
+  tier: external_exports.enum(["platinum", "gold", "silver", "bronze"]),
+  icon: external_exports.enum(["trophy", "star", "flame", "shield", "code", "crown"]),
+  progress: external_exports.number().min(0).max(100)
+});
+var achievementsBlockSchema = baseBlockSchema.extend({
+  type: external_exports.literal("achievements"),
+  heading: external_exports.string().max(48),
+  style: external_exports.enum(["trophy-grid", "medal-row"]).default("trophy-grid"),
+  items: external_exports.array(achievementItemSchema).min(2).max(6)
+});
+var musicPlayerBlockSchema = baseBlockSchema.extend({
+  type: external_exports.literal("music-player"),
+  deckStyle: external_exports.enum(["cassette", "vinyl", "winamp"]).default("cassette"),
+  trackTitle: external_exports.string().min(1).max(48),
+  artist: external_exports.string().max(44),
+  album: external_exports.string().max(44),
+  bpmLabel: external_exports.string().max(28),
+  duration: external_exports.string().max(12),
+  elapsedPercent: external_exports.number().min(0).max(100).default(64)
+});
 var profileBlockSchema = external_exports.discriminatedUnion("type", [
   heroBlockSchema,
   typingBannerBlockSchema,
@@ -8631,6 +11277,8 @@ var profileBlockSchema = external_exports.discriminatedUnion("type", [
   skillRadarBlockSchema,
   featuredProjectsBlockSchema,
   nowTimelineBlockSchema,
+  achievementsBlockSchema,
+  musicPlayerBlockSchema,
   dividerBlockSchema,
   techStackBlockSchema,
   githubStatsBlockSchema,
@@ -9309,7 +11957,7 @@ var STARTER_TEMPLATES = [
   {
     id: "devops-cloud",
     name: "DevOps & Cloud Engineer",
-    tagline: "City-Pop Vim Split hero, typing tagline, YAML tech tree & dual skill radars",
+    tagline: "Tokyo Night Studio Split hero, stipple morph, YAML tech tree & dual skill radars",
     config: {
       schemaVersion: 1,
       meta: {
@@ -9319,7 +11967,7 @@ var STARTER_TEMPLATES = [
         readmePath: "README.md"
       },
       theme: {
-        preset: "city-pop",
+        preset: "tokyo-night",
         radius: "rounded",
         animations: true,
         fontStyle: "mono"
@@ -9331,50 +11979,33 @@ var STARTER_TEMPLATES = [
           type: "hero",
           enabled: true,
           variant: "vim-split",
-          greeting: "profile.yml \u2014 infrastructure, containers & coffee",
-          title: "Dylan \u2014 DevOps",
-          subtitle: "Cloud Native, IaC & Observability",
-          taglines: ["Infrastructure as Code \xB7 CI/CD \xB7 Kubernetes"],
+          windowTitle: "spec.yaml",
+          greeting: "Cloud Native \xB7 IaC \xB7 Zero-Downtime Systems",
+          title: "Dylan \u2014 Platform",
+          subtitle: "Cloud Native, IaC & Reliability",
+          taglines: ["Cloud Native \xB7 IaC \xB7 Zero-Downtime Systems"],
           rolePills: ["DevOps", "Cloud", "IaC", "SRE"],
-          statusBadge: "online",
+          statusBadge: "active",
           location: "UTC-6",
           portrait: {
-            size: 32,
-            algorithm: "bayer",
-            pixels: Array.from(
-              { length: 32 },
-              (_, y) => Array.from({ length: 32 }, (_2, x) => {
-                const dx = x - 15.5;
-                const dy = y - 13;
-                const dist = Math.hypot(dx, dy);
-                const bayer = ((x & 1) * 2 + (y & 1) * 3) % 4;
-                if (y < 21 && dist < 8.5) {
-                  return y % 3 === 1 && y > 10 ? "2" : "3";
-                }
-                if (y < 20) {
-                  if ((x * 7 + y * 13) % 41 === 0) return "2";
-                  return y + bayer > 19 ? "1" : "0";
-                }
-                if (y === 20) return "2";
-                const wave = Math.sin(x * 0.55 + y * 0.9);
-                if (y >= 21 && y <= 24) {
-                  if (Math.abs(dx) < 8 - (y - 21) && (x + y) % 2 === 0) return "3";
-                  return wave > 0.35 ? "2" : "1";
-                }
-                const colTower = x >= 1 && x <= 4 && y >= 17 || x >= 6 && x <= 9 && y >= 19 || x >= 22 && x <= 25 && y >= 18 || x >= 27 && x <= 30 && y >= 15;
-                if (colTower && y >= 25) return "0";
-                return (y + (x & 1)) % 3 === 0 ? "2" : "1";
-              }).join("")
-            ).join("")
+            ...buildHdPortraitPreset("linux", 256),
+            morphLogos: ["kubernetes", "docker", "terraform"]
           },
           yamlLines: [
-            { key: "name", value: "Dylan (ImSyrp)" },
-            { key: "role", value: "DevOps & Systems Engineer" },
-            { key: "focus", value: "IaC \xB7 Containers \xB7 Observability" },
+            { key: "workspace", value: "" },
+            { key: "handle", value: "Dylan (ImSyrp)" },
+            { key: "role", value: "Platform & Systems Engineer" },
+            { key: "mission", value: "Zero-Downtime Automation" },
+            { key: "pipeline", value: "Terraform \xB7 Helm \xB7 GitHub Actions" },
+            { key: "stack", value: "" },
             { key: "cloud", value: "AWS \xB7 Azure \xB7 Cloudflare" },
-            { key: "iac", value: "Terraform \xB7 Ansible \xB7 GitHub Actions" },
-            { key: "runtime", value: "Kubernetes \xB7 Docker \xB7 Linux" },
-            { key: "vibes", value: "Coffee \xB7 Retro \xB7 Synthwave \xB7 OSS" }
+            { key: "containers", value: "Kubernetes \xB7 Docker \xB7 Linux" },
+            { key: "iac", value: "Terraform \xB7 Ansible" },
+            { key: "observability", value: "Prometheus \xB7 Grafana \xB7 Sentry" },
+            { key: "automation", value: "Go \xB7 Python \xB7 TypeScript \xB7 Bash" },
+            { key: "contact", value: "" },
+            { key: "github", value: "ImSyrp" },
+            { key: "timezone", value: "UTC-6" }
           ]
         },
         {
@@ -9478,6 +12109,142 @@ var STARTER_TEMPLATES = [
           style: "pill",
           links: DEFAULT_SOCIALS,
           footerNote: "Ship calmly, automate everything, monitor what matters."
+        }
+      ]
+    }
+  },
+  {
+    id: "retro-gamer",
+    name: "Retro Gamer & Indie Dev",
+    tagline: "Arcade CRT hero, achievements shelf, cassette deck & RPG quest log",
+    config: {
+      schemaVersion: 1,
+      meta: {
+        username: "ImSyrp",
+        displayName: "Dylan",
+        assetsDir: "assets",
+        readmePath: "README.md"
+      },
+      theme: {
+        preset: "arcade-neon",
+        radius: "rounded",
+        animations: true,
+        fontStyle: "mono"
+      },
+      customEmblems: {},
+      blocks: [
+        {
+          id: "hero-main",
+          type: "hero",
+          enabled: true,
+          variant: "arcade-crt",
+          greeting: "PRESS START",
+          title: "Dylan",
+          subtitle: "Indie Dev \xB7 Pixel Artist \xB7 Open Source Builder",
+          taglines: ["Building crisp tools & nostalgic experiences"],
+          rolePills: ["Indie Dev", "Pixel Art", "TypeScript", "Rust"],
+          statusBadge: "PLAYER 1",
+          location: "ARCADE",
+          emblemId: "gamepad",
+          emblemStyle: "clean",
+          emblemPalette: "cyber-neon",
+          emblemVariant: "classic"
+        },
+        {
+          id: "div-ach",
+          type: "divider",
+          enabled: true,
+          variant: "cli-command",
+          label: "cat achievements.log",
+          icon: "gamepad"
+        },
+        {
+          id: "ach-main",
+          type: "achievements",
+          enabled: true,
+          heading: "TROPHY SHELF",
+          style: "trophy-grid",
+          items: [
+            {
+              title: "Open Source Creator",
+              subtitle: "Shipped Octokraft with zero external APIs",
+              tier: "platinum",
+              icon: "crown",
+              progress: 100
+            },
+            {
+              title: "Zero-API Architect",
+              subtitle: "Pure SVG animations native on GitHub",
+              tier: "gold",
+              icon: "shield",
+              progress: 100
+            },
+            {
+              title: "Night Owl Shipper",
+              subtitle: "Clean refactors & late-night builds",
+              tier: "gold",
+              icon: "flame",
+              progress: 100
+            },
+            {
+              title: "1k Commit Streak",
+              subtitle: "Steady daily open-source momentum",
+              tier: "silver",
+              icon: "star",
+              progress: 78
+            }
+          ]
+        },
+        {
+          id: "deck-main",
+          type: "music-player",
+          enabled: true,
+          deckStyle: "cassette",
+          trackTitle: "Synthwave Coding Session",
+          artist: "Octokraft FM",
+          album: "8-Bit Dreams",
+          bpmLabel: "118 BPM \xB7 STEREO",
+          duration: "03:48",
+          elapsedPercent: 64
+        },
+        {
+          id: "quest-main",
+          type: "quest-log",
+          enabled: true,
+          heading: "PLAYER QUEST LOG",
+          seasonLabel: "SEASON 2026",
+          fields: {
+            class: "Indie Systems Builder",
+            mainQuest: "Craft playful, zero-bloat dev tools",
+            sideQuest: "Master shaders & pixel aesthetics",
+            focus: "Game Feel \xB7 Performance \xB7 Open Source"
+          },
+          skills: [
+            { label: "Core Engineering", percent: 94 },
+            { label: "Pixel & SVG Craft", percent: 88 },
+            { label: "Retro Tooling", percent: 85 }
+          ]
+        },
+        {
+          id: "stack-main",
+          type: "tech-stack",
+          enabled: true,
+          style: "glow-card",
+          layout: "board",
+          groups: [
+            {
+              title: "Loadout",
+              icons: ["typescript", "rust", "go", "react", "docker", "git", "linux"]
+            }
+          ]
+        },
+        {
+          id: "social-main",
+          type: "social-dock",
+          enabled: true,
+          style: "terminal-tag",
+          links: DEFAULT_SOCIALS,
+          footerNote: "GG WP \u2014 thanks for visiting my profile."
         }
       ]
     }
