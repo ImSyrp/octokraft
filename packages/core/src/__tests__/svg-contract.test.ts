@@ -3,6 +3,7 @@ import { renderProfileBundle } from '../export/bundle.js'
 import { DEFAULT_SAMPLE_METRICS } from '../github/types.js'
 import { renderBlockAssets } from '../renderers/index.js'
 import type { ProfileConfig } from '../schema/config.js'
+import { buildHdPortraitPreset } from '../svg/stipple.js'
 import { STARTER_TEMPLATES } from '../templates/index.js'
 import { THEME_PRESET_IDS } from '../themes/presets.js'
 import { resolveTheme } from '../themes/resolve.js'
@@ -31,9 +32,9 @@ function collectDefsIds(svg: string): string[] {
 }
 
 describe('SVG compatibility contract', () => {
-  it('renders all 6 starter templates cleanly across all 9 dual themes with unique defs ids', () => {
-    expect(STARTER_TEMPLATES).toHaveLength(6)
-    expect(THEME_PRESET_IDS).toHaveLength(9)
+  it('renders all 7 starter templates cleanly across all 14 dual themes with unique defs ids', () => {
+    expect(STARTER_TEMPLATES).toHaveLength(7)
+    expect(THEME_PRESET_IDS).toHaveLength(14)
     for (const template of STARTER_TEMPLATES) {
       for (const preset of THEME_PRESET_IDS) {
         const config: ProfileConfig = {
@@ -359,5 +360,64 @@ describe('SVG compatibility contract', () => {
     )
     assertSafeGitHubSvg(staticMulti[0]!.dark)
     expect(staticMulti[0]?.dark).not.toContain('@keyframes')
+  })
+
+  it('renders HD 256x256 1-bit stipple portrait with deterministic CSS particle morphing', () => {
+    const theme = resolveTheme({
+      preset: 'city-pop',
+      radius: 'rounded',
+      animations: true,
+      fontStyle: 'mono',
+    })
+    const ctx = {
+      theme,
+      metrics: DEFAULT_SAMPLE_METRICS,
+      customEmblems: {},
+      assetsDir: 'assets',
+    }
+    const basePortrait = buildHdPortraitPreset('linux', 256)
+    const morphPortrait = {
+      ...basePortrait,
+      morphLogos: ['kubernetes', 'docker'] as ('kubernetes' | 'docker')[],
+      morphShuffle: true,
+      morphSeed: 42,
+    }
+
+    for (const variant of ['vim-split', 'spotlight-glass'] as const) {
+      const block = {
+        id: `morph-${variant}`,
+        type: 'hero' as const,
+        enabled: true,
+        variant,
+        greeting: 'profile.yml',
+        title: 'Dylan',
+        subtitle: 'DevOps Engineer',
+        taglines: ['Cloud Native'],
+        rolePills: ['DevOps', 'K8s'],
+        statusBadge: 'online',
+        location: 'UTC-6',
+        visualMode: 'portrait' as const,
+        portrait: morphPortrait,
+      }
+      const first = renderBlockAssets(block, ctx)
+      const second = renderBlockAssets(block, ctx)
+      expect(first[0]?.dark).toBe(second[0]?.dark)
+      expect(first[0]?.light).toBe(second[0]?.light)
+      assertSafeGitHubSvg(first[0]!.dark)
+      assertSafeGitHubSvg(first[0]!.light)
+      expect(first[0]?.dark).not.toContain('<animateTransform')
+      expect(first[0]?.dark).toContain('@keyframes')
+      if (variant === 'vim-split') {
+        expect(first[0]?.dark).toContain('SIGNAL · 256PX/1B')
+        expect(first[0]?.dark).toContain('WORKSPACE')
+      }
+
+      const staticRender = renderBlockAssets(block, {
+        ...ctx,
+        theme: { ...theme, animations: false },
+      })
+      assertSafeGitHubSvg(staticRender[0]!.dark)
+      expect(staticRender[0]?.dark).not.toContain('@keyframes')
+    }
   })
 })

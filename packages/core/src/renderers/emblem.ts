@@ -19,6 +19,9 @@ function renderOne(block: EmblemBlock, ctx: RenderContext, mode: ThemeMode): str
     blockId: block.id,
     animations: anim,
     customEmblems: ctx.customEmblems,
+    emblemStyle: block.emblemStyle,
+    emblemPalette: block.emblemPalette,
+    emblemVariant: block.emblemVariant,
   })
   const style = [emblem.css, reducedMotionCss(anim)].filter(Boolean).join('\n')
   const body = `  <rect x="1" y="1" width="898" height="178" rx="${ctx.theme.radiusPx}" fill="${t.surface}" stroke="${t.border}" stroke-width="1.5"/>

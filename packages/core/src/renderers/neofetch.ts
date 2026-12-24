@@ -25,6 +25,9 @@ function renderOne(block: NeofetchBlock, ctx: RenderContext, mode: ThemeMode): s
     blockId: `${block.id}-emb`,
     animations: anim,
     customEmblems: ctx.customEmblems,
+    emblemStyle: block.emblemStyle,
+    emblemPalette: block.emblemPalette,
+    emblemVariant: block.emblemVariant,
   })
 
   const rows = entries
