@@ -34,6 +34,35 @@ function renderRolePills(
   return out.join('\n  ')
 }
 
+function renderDitherPortraitMarkup(
+  pixels: string,
+  x: number,
+  y: number,
+  cellSize: number,
+  ramp: [string, string, string, string],
+): string {
+  const rects: string[] = []
+  for (let row = 0; row < 32; row++) {
+    let col = 0
+    while (col < 32) {
+      const ch = pixels[row * 32 + col] ?? '0'
+      let span = 1
+      while (col + span < 32 && pixels[row * 32 + col + span] === ch) {
+        span += 1
+      }
+      const tone = Number(ch)
+      const fill = ramp[tone === 1 ? 1 : tone === 2 ? 2 : tone === 3 ? 3 : 0]
+      if (tone > 0) {
+        rects.push(
+          `<rect x="${x + col * cellSize}" y="${y + row * cellSize}" width="${span * cellSize}" height="${cellSize}" fill="${fill}"/>`,
+        )
+      }
+      col += span
+    }
+  }
+  return rects.join('\n      ')
+}
+
 function renderTerminalDev(block: HeroBlock, ctx: RenderContext, mode: ThemeMode): string {
   const t = getModeTokens(ctx.theme, mode)
   const fonts = pickFonts(ctx.theme.fontStyle)
@@ -344,6 +373,112 @@ function renderBentoCover(block: HeroBlock, ctx: RenderContext, mode: ThemeMode)
   return svgDoc({ width: 900, height: 240, title: block.title, style, body })
 }
 
+function renderVimSplit(block: HeroBlock, ctx: RenderContext, mode: ThemeMode): string {
+  const t = getModeTokens(ctx.theme, mode)
+  const fonts = pickFonts(ctx.theme.fontStyle)
+  const anim = ctx.theme.animations
+  const rx = ctx.theme.radiusPx
+  const idBlink = defsId(block.id, mode, 'vimcur')
+  const idClip = defsId(block.id, mode, 'pclip')
+
+  const emblem =
+    !block.portrait && block.emblemId
+      ? renderEmblemGroup(block.emblemId, {
+          tokens: t,
+          mode,
+          blockId: `${block.id}-emb`,
+          animations: anim,
+          customEmblems: ctx.customEmblems,
+        })
+      : null
+
+  const defaultYamlLines = [
+    { key: 'name', value: block.title },
+    { key: 'role', value: block.subtitle || 'Software Engineer' },
+    { key: 'status', value: block.statusBadge || 'online' },
+    { key: 'location', value: block.location || 'Remote' },
+    { key: 'focus', value: block.rolePills.join(' · ') || 'Systems & Tooling' },
+    { key: 'tagline', value: block.taglines[0] || block.greeting || 'Building cleanly.' },
+  ]
+  const yamlRows = (
+    block.yamlLines && block.yamlLines.length > 0 ? block.yamlLines : defaultYamlLines
+  ).slice(0, 9)
+
+  const portraitRamp: [string, string, string, string] =
+    mode === 'dark'
+      ? [t.bg, t.border, t.accentSecondary, t.accent]
+      : [t.bg, t.border, t.accentSecondary, t.accent]
+
+  const leftPaneContent = block.portrait
+    ? `<rect x="46" y="106" width="224" height="224" rx="6" fill="${t.bg}" stroke="${t.border}" stroke-width="1"/>
+    <g clip-path="url(#${idClip})">
+      ${renderDitherPortraitMarkup(block.portrait.pixels, 46, 106, 7, portraitRamp)}
+    </g>`
+    : emblem
+      ? `<g transform="translate(68, 128) scale(1.12)">${emblem.markup}</g>`
+      : `<rect x="46" y="106" width="224" height="224" rx="8" fill="${t.bg}" stroke="${t.border}" stroke-width="1"/>
+    <circle cx="158" cy="196" r="46" fill="${t.accent}" fill-opacity="0.22" stroke="${t.accent}" stroke-width="2"/>
+    <circle cx="158" cy="196" r="24" fill="${t.accentSecondary}" fill-opacity="0.35"/>
+    <text x="158" y="286" text-anchor="middle" font-family="${fonts.mono}" font-size="11" font-weight="600" fill="${t.textMuted}">${escapeXml(truncateText(block.title, 22))}</text>`
+
+  const lineMarkup = yamlRows
+    .map((row, idx) => {
+      const y = 122 + idx * 21
+      const lineNum = String(idx + 1).padStart(2, ' ')
+      return `<text x="364" y="${y}" text-anchor="end" font-family="${fonts.mono}" font-size="12" fill="${t.textMuted}" opacity="0.6">${lineNum}</text>
+  <text x="382" y="${y}" font-family="${fonts.mono}" font-size="12.5"><tspan fill="${t.syntax.property}" font-weight="600">${escapeXml(truncateText(row.key, 18))}:</tspan> <tspan fill="${t.syntax.string}">${escapeXml(truncateText(row.value, 46))}</tspan></text>`
+    })
+    .join('\n  ')
+
+  const curY = 122 + yamlRows.length * 21
+  const defs = block.portrait
+    ? `    <clipPath id="${idClip}"><rect x="46" y="106" width="224" height="224" rx="6"/></clipPath>`
+    : ''
+
+  const style = [
+    anim
+      ? `@keyframes ${idBlink}-kf { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.${idBlink} { animation: ${idBlink}-kf 1.1s steps(1, end) infinite; }`
+      : '',
+    emblem?.css ?? '',
+    reducedMotionCss(anim),
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  const body = `  <rect x="1" y="1" width="898" height="358" rx="${rx}" fill="${t.bg}" stroke="${t.border}" stroke-width="1.5"/>
+  <path d="M2 ${rx + 1} A${rx} ${rx} 0 0 1 ${rx + 1} 2 H${899 - rx} A${rx} ${rx} 0 0 1 898 ${rx + 1} V38 H2 Z" fill="${t.surfaceAlt}"/>
+  <line x1="2" y1="38" x2="898" y2="38" stroke="${t.border}" stroke-width="1"/>
+  <circle cx="24" cy="20" r="5.5" fill="#ff5f57"/>
+  <circle cx="42" cy="20" r="5.5" fill="#febc2e"/>
+  <circle cx="60" cy="20" r="5.5" fill="#28c840"/>
+  <text x="450" y="24" text-anchor="middle" font-family="${fonts.mono}" font-size="12" font-weight="600" fill="${t.textMuted}">vim profile.yml</text>
+
+  <rect x="22" y="54" width="272" height="288" rx="8" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
+  <line x1="22" y1="84" x2="294" y2="84" stroke="${t.border}" stroke-width="1"/>
+  <text x="36" y="73" font-family="${fonts.mono}" font-size="11" font-weight="700" fill="${t.accent}">${block.portrait ? `dither://${block.portrait.algorithm}-32px` : 'emblem://preview'}</text>
+  ${leftPaneContent}
+
+  <rect x="312" y="54" width="566" height="288" rx="8" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
+  <line x1="312" y1="84" x2="878" y2="84" stroke="${t.border}" stroke-width="1"/>
+  <text x="328" y="73" font-family="${fonts.mono}" font-size="11" font-weight="700" fill="${t.syntax.keyword}">profile.yml</text>
+  <text x="864" y="73" text-anchor="end" font-family="${fonts.mono}" font-size="10.5" fill="${t.textMuted}">yaml · readonly</text>
+  <text x="382" y="102" font-family="${fonts.mono}" font-size="11.5" font-style="italic" fill="${t.syntax.comment}"># ${escapeXml(truncateText(block.greeting || 'Welcome to my GitHub profile', 52))}</text>
+  ${lineMarkup}
+  <text x="364" y="${curY}" text-anchor="end" font-family="${fonts.mono}" font-size="12" fill="${t.textMuted}" opacity="0.5">${String(yamlRows.length + 1).padStart(2, ' ')}</text>
+  <rect x="382" y="${curY - 11}" width="8" height="14" rx="1" fill="${t.accent}"${anim ? ` class="${idBlink}"` : ''}/>
+
+  <line x1="312" y1="308" x2="878" y2="308" stroke="${t.border}" stroke-width="1"/>
+  <rect x="313" y="309" width="564" height="32" rx="0" fill="${t.surfaceAlt}"/>
+  <rect x="324" y="315" width="66" height="20" rx="4" fill="${t.accent}"/>
+  <text x="357" y="329" text-anchor="middle" font-family="${fonts.mono}" font-size="10.5" font-weight="800" fill="${t.bg}">NORMAL</text>
+  <text x="404" y="329" font-family="${fonts.mono}" font-size="11.5" font-weight="600" fill="${t.text}">profile.yml</text>
+  <text x="512" y="329" font-family="${fonts.mono}" font-size="11" fill="${t.textMuted}">[utf-8]</text>
+  <text x="862" y="329" text-anchor="end" font-family="${fonts.mono}" font-size="11" fill="${t.textMuted}">${yamlRows.length}L · ${escapeXml(truncateText(block.statusBadge || 'online', 18))}</text>`
+
+  return svgDoc({ width: 900, height: 360, title: block.title, defs, style, body })
+}
+
 export function renderHero(block: HeroBlock, ctx: RenderContext): RenderedAsset[] {
   const pick = (mode: ThemeMode): string => {
     switch (block.variant) {
@@ -355,20 +490,24 @@ export function renderHero(block: HeroBlock, ctx: RenderContext): RenderedAsset[
         return renderMinimalSwiss(block, ctx, mode)
       case 'bento-cover':
         return renderBentoCover(block, ctx, mode)
+      case 'vim-split':
+        return renderVimSplit(block, ctx, mode)
       default:
         return renderTerminalDev(block, ctx, mode)
     }
   }
   const height =
-    block.variant === 'bento-cover'
-      ? 240
-      : block.variant === 'aurora-wave'
-        ? 230
-        : block.variant === 'cyber-grid'
-          ? 220
-          : block.variant === 'minimal-swiss'
-            ? 200
-            : 210
+    block.variant === 'vim-split'
+      ? 360
+      : block.variant === 'bento-cover'
+        ? 240
+        : block.variant === 'aurora-wave'
+          ? 230
+          : block.variant === 'cyber-grid'
+            ? 220
+            : block.variant === 'minimal-swiss'
+              ? 200
+              : 210
 
   return [
     {

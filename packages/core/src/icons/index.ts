@@ -1,3 +1,4 @@
+import { DEVOPS_TECH_ICONS } from './tech-devops.js'
 import { DYLAN_TECH_ICONS, type TechCategory, type TechIconDef } from './tech-dylan.js'
 import { MODERN_TECH_ICONS } from './tech-modern.js'
 
@@ -18,7 +19,11 @@ export const TECH_CATEGORIES: { id: TechCategory; label: string }[] = [
   { id: 'tools-os', label: 'OS, Lab & Tools' },
 ]
 
-export const TECH_ICONS: TechIconDef[] = [...DYLAN_TECH_ICONS, ...MODERN_TECH_ICONS]
+export const TECH_ICONS: TechIconDef[] = [
+  ...DYLAN_TECH_ICONS,
+  ...MODERN_TECH_ICONS,
+  ...DEVOPS_TECH_ICONS,
+]
 
 const TECH_ICON_MAP = new Map<string, TechIconDef>(TECH_ICONS.map((icon) => [icon.id, icon]))
 

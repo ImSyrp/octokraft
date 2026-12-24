@@ -650,6 +650,185 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
       ],
     },
   },
+  {
+    id: 'devops-cloud',
+    name: 'DevOps & Cloud Engineer',
+    tagline: 'City-Pop Vim Split hero, typing tagline, YAML tech tree & dual skill radars',
+    config: {
+      schemaVersion: 1,
+      meta: {
+        username: 'ImSyrp',
+        displayName: 'Dylan',
+        assetsDir: 'assets',
+        readmePath: 'README.md',
+      },
+      theme: {
+        preset: 'city-pop',
+        radius: 'rounded',
+        animations: true,
+        fontStyle: 'mono',
+      },
+      customEmblems: {},
+      blocks: [
+        {
+          id: 'hero-main',
+          type: 'hero',
+          enabled: true,
+          variant: 'vim-split',
+          greeting: 'profile.yml — infrastructure, containers & coffee',
+          title: 'Dylan — DevOps',
+          subtitle: 'Cloud Native, IaC & Observability',
+          taglines: ['Infrastructure as Code · CI/CD · Kubernetes'],
+          rolePills: ['DevOps', 'Cloud', 'IaC', 'SRE'],
+          statusBadge: 'online',
+          location: 'UTC-6',
+          portrait: {
+            size: 32,
+            algorithm: 'bayer',
+            pixels: Array.from({ length: 32 }, (_, y) =>
+              Array.from({ length: 32 }, (_, x) => {
+                const dx = x - 15.5
+                const dy = y - 13
+                const dist = Math.hypot(dx, dy)
+                const bayer = ((x & 1) * 2 + (y & 1) * 3) % 4
+                if (y < 21 && dist < 8.5) {
+                  return y % 3 === 1 && y > 10 ? '2' : '3'
+                }
+                if (y < 20) {
+                  if ((x * 7 + y * 13) % 41 === 0) return '2'
+                  return y + bayer > 19 ? '1' : '0'
+                }
+                if (y === 20) return '2'
+                const wave = Math.sin(x * 0.55 + y * 0.9)
+                if (y >= 21 && y <= 24) {
+                  if (Math.abs(dx) < 8 - (y - 21) && (x + y) % 2 === 0) return '3'
+                  return wave > 0.35 ? '2' : '1'
+                }
+                const colTower =
+                  (x >= 1 && x <= 4 && y >= 17) ||
+                  (x >= 6 && x <= 9 && y >= 19) ||
+                  (x >= 22 && x <= 25 && y >= 18) ||
+                  (x >= 27 && x <= 30 && y >= 15)
+                if (colTower && y >= 25) return '0'
+                return (y + (x & 1)) % 3 === 0 ? '2' : '1'
+              }).join(''),
+            ).join(''),
+          },
+          yamlLines: [
+            { key: 'name', value: 'Dylan (ImSyrp)' },
+            { key: 'role', value: 'DevOps & Systems Engineer' },
+            { key: 'focus', value: 'IaC · Containers · Observability' },
+            { key: 'cloud', value: 'AWS · Azure · Cloudflare' },
+            { key: 'iac', value: 'Terraform · Ansible · GitHub Actions' },
+            { key: 'runtime', value: 'Kubernetes · Docker · Linux' },
+            { key: 'vibes', value: 'Coffee · Retro · Synthwave · OSS' },
+          ],
+        },
+        {
+          id: 'typing-main',
+          type: 'typing-banner',
+          enabled: true,
+          lines: [
+            'Infrastructure as Code | CI/CD | Cloud Native',
+            'Containers • Kubernetes • Observability',
+            'Building reliable, zero-bloat systems',
+          ],
+          speedSeconds: 3.4,
+          prefix: '',
+          align: 'center',
+          showCursor: true,
+        },
+        {
+          id: 'div-stack',
+          type: 'divider',
+          enabled: true,
+          variant: 'cli-command',
+          label: 'cat tech-stack.yaml',
+          icon: 'terminal',
+        },
+        {
+          id: 'stack-main',
+          type: 'tech-stack',
+          enabled: true,
+          style: 'yaml-tree',
+          layout: 'board',
+          commandTitle: 'imsyrp:~$ cat tech-stack.yaml',
+          statusFooter: 'status: ready  ·  environment: production',
+          groups: [
+            {
+              title: 'cloud_infrastructure',
+              icons: ['aws', 'azure', 'cloudflare', 'terraform', 'ansible'],
+            },
+            {
+              title: 'containers_ci_cd',
+              icons: ['kubernetes', 'docker', 'githubactions', 'gitlab', 'bitbucket', 'bash'],
+            },
+            {
+              title: 'monitoring_observability',
+              icons: ['prometheus', 'grafana', 'datadog', 'sentry', 'sonarqube', 'trivy'],
+            },
+            {
+              title: 'languages_databases',
+              icons: ['go', 'python', 'fastapi', 'typescript', 'postgresql', 'dynamodb', 'redis'],
+            },
+          ],
+        },
+        {
+          id: 'div-radar',
+          type: 'divider',
+          enabled: true,
+          variant: 'cli-command',
+          label: 'kubectl get signals --all-namespaces',
+          icon: 'chart',
+        },
+        {
+          id: 'radar-main',
+          type: 'skill-radar',
+          enabled: true,
+          mode: 'dual',
+          primary: {
+            title: 'DevOps Skill Radar',
+            axes: [
+              { label: 'CI/CD', value: 92 },
+              { label: 'Cloud', value: 86 },
+              { label: 'Kubernetes', value: 88 },
+              { label: 'IaC', value: 84 },
+              { label: 'Observability', value: 80 },
+              { label: 'SRE', value: 85 },
+            ],
+          },
+          secondary: {
+            title: 'Language Stack Radar',
+            axes: [
+              { label: 'Go', value: 84 },
+              { label: 'Python', value: 88 },
+              { label: 'TypeScript', value: 90 },
+              { label: 'Bash', value: 91 },
+              { label: 'SQL', value: 82 },
+              { label: 'YAML / HCL', value: 94 },
+            ],
+          },
+          caption: 'signals: devops_skill_radar · language_stack_radar · status: healthy',
+        },
+        {
+          id: 'div-socials',
+          type: 'divider',
+          enabled: true,
+          variant: 'cli-command',
+          label: 'connect --socials',
+          icon: 'rocket',
+        },
+        {
+          id: 'social-main',
+          type: 'social-dock',
+          enabled: true,
+          style: 'pill',
+          links: DEFAULT_SOCIALS,
+          footerNote: 'Ship calmly, automate everything, monitor what matters.',
+        },
+      ],
+    },
+  },
 ]
 
 export function getStarterTemplate(id: string): StarterTemplate {

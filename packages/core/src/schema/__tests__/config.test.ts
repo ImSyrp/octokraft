@@ -134,4 +134,75 @@ describe('profileConfigSchema', () => {
       }),
     ).toThrow()
   })
+
+  it('validates v1.1 typing-banner, skill-radar, vim-split portrait, and yaml-tree blocks', () => {
+    const parsed = parseProfileConfig({
+      ...VALID_CONFIG,
+      theme: { ...VALID_CONFIG.theme, preset: 'city-pop' },
+      blocks: [
+        {
+          ...VALID_CONFIG.blocks[0],
+          variant: 'vim-split',
+          portrait: { size: 32, pixels: '0'.repeat(1024), algorithm: 'atkinson' },
+          yamlLines: [{ key: 'role', value: 'DevOps Engineer' }],
+        },
+        {
+          id: 'typing-main',
+          type: 'typing-banner',
+          enabled: true,
+          lines: ['Cloud Native', 'Kubernetes & IaC'],
+          speedSeconds: 3,
+          prefix: '$ ',
+          align: 'center',
+          showCursor: true,
+        },
+        {
+          id: 'radar-main',
+          type: 'skill-radar',
+          enabled: true,
+          mode: 'dual',
+          primary: {
+            title: 'DevOps Skills',
+            axes: [
+              { label: 'CI/CD', value: 90 },
+              { label: 'Cloud', value: 85 },
+              { label: 'K8s', value: 88 },
+              { label: 'IaC', value: 82 },
+              { label: 'Obs', value: 78 },
+            ],
+          },
+          secondary: {
+            title: 'Languages',
+            axes: [
+              { label: 'Python', value: 88 },
+              { label: 'Go', value: 82 },
+              { label: 'TS', value: 80 },
+              { label: 'Bash', value: 92 },
+              { label: 'SQL', value: 75 },
+            ],
+          },
+          caption: 'signals: healthy',
+        },
+        {
+          id: 'div-cli',
+          type: 'divider',
+          enabled: true,
+          variant: 'cli-command',
+          label: 'kubectl get signals --all-namespaces',
+          icon: 'terminal',
+        },
+        {
+          id: 'stack-yaml',
+          type: 'tech-stack',
+          enabled: true,
+          style: 'yaml-tree',
+          layout: 'board',
+          commandTitle: 'cat tech-stack.yaml',
+          statusFooter: 'status: ready · environment: production',
+          groups: [{ title: 'Cloud', icons: ['aws', 'terraform'] }],
+        },
+      ],
+    })
+    expect(parsed.blocks).toHaveLength(5)
+  })
 })

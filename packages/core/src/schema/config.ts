@@ -75,9 +75,25 @@ const baseBlockSchema = z.object({
   enabled: z.boolean(),
 })
 
+export const ditherPortraitSchema = z.object({
+  size: z.literal(32),
+  pixels: z
+    .string()
+    .length(1024)
+    .regex(/^[0-3]+$/, 'Pixels must contain 1024 digits in range 0-3'),
+  algorithm: z.enum(['atkinson', 'bayer', 'posterize']).default('atkinson'),
+})
+
 export const heroBlockSchema = baseBlockSchema.extend({
   type: z.literal('hero'),
-  variant: z.enum(['terminal-dev', 'aurora-wave', 'cyber-grid', 'minimal-swiss', 'bento-cover']),
+  variant: z.enum([
+    'terminal-dev',
+    'aurora-wave',
+    'cyber-grid',
+    'minimal-swiss',
+    'bento-cover',
+    'vim-split',
+  ]),
   greeting: z.string().max(60),
   title: z.string().min(1).max(48),
   subtitle: z.string().max(90),
@@ -86,6 +102,46 @@ export const heroBlockSchema = baseBlockSchema.extend({
   statusBadge: z.string().max(32),
   location: z.string().max(40),
   emblemId: z.string().max(60).optional(),
+  portrait: ditherPortraitSchema.optional(),
+  yamlLines: z
+    .array(
+      z.object({
+        key: z.string().min(1).max(24),
+        value: z.string().max(64),
+      }),
+    )
+    .max(10)
+    .optional(),
+})
+
+export const typingBannerBlockSchema = baseBlockSchema.extend({
+  type: z.literal('typing-banner'),
+  lines: z.array(z.string().min(1).max(80)).min(1).max(4),
+  speedSeconds: z.number().min(2).max(8).default(3.2),
+  prefix: z.string().max(12).default(''),
+  align: z.enum(['center', 'left']).default('center'),
+  showCursor: z.boolean().default(true),
+})
+
+export const radarChartSchema = z.object({
+  title: z.string().min(1).max(40),
+  axes: z
+    .array(
+      z.object({
+        label: z.string().min(1).max(24),
+        value: z.number().min(0).max(100),
+      }),
+    )
+    .min(5)
+    .max(8),
+})
+
+export const skillRadarBlockSchema = baseBlockSchema.extend({
+  type: z.literal('skill-radar'),
+  mode: z.enum(['single', 'dual']).default('dual'),
+  primary: radarChartSchema,
+  secondary: radarChartSchema.optional(),
+  caption: z.string().max(90).default(''),
 })
 
 export const emblemBlockSchema = baseBlockSchema.extend({
@@ -189,15 +245,23 @@ export const nowTimelineBlockSchema = baseBlockSchema.extend({
 
 export const dividerBlockSchema = baseBlockSchema.extend({
   type: z.literal('divider'),
-  variant: z.enum(['pill-icon', 'minimal-wave', 'terminal-path', 'animated-gradient']),
-  label: z.string().max(40),
+  variant: z.enum([
+    'pill-icon',
+    'minimal-wave',
+    'terminal-path',
+    'animated-gradient',
+    'cli-command',
+  ]),
+  label: z.string().max(48),
   icon: z.enum(DIVIDER_ICON_IDS),
 })
 
 export const techStackBlockSchema = baseBlockSchema.extend({
   type: z.literal('tech-stack'),
-  style: z.enum(['glow-card', 'minimal-pill', 'compact-tile']),
+  style: z.enum(['glow-card', 'minimal-pill', 'compact-tile', 'yaml-tree']),
   layout: z.enum(['board', 'individual']),
+  commandTitle: z.string().max(48).optional(),
+  statusFooter: z.string().max(72).optional(),
   groups: z
     .array(
       z.object({
@@ -238,10 +302,12 @@ export const socialDockBlockSchema = baseBlockSchema.extend({
 
 export const profileBlockSchema = z.discriminatedUnion('type', [
   heroBlockSchema,
+  typingBannerBlockSchema,
   emblemBlockSchema,
   neofetchBlockSchema,
   codeCardBlockSchema,
   questLogBlockSchema,
+  skillRadarBlockSchema,
   featuredProjectsBlockSchema,
   nowTimelineBlockSchema,
   dividerBlockSchema,
@@ -283,8 +349,12 @@ export const profileConfigSchema = z
   })
 
 export type CustomEmblem = z.infer<typeof customEmblemSchema>
+export type DitherPortrait = z.infer<typeof ditherPortraitSchema>
 export type ThemeConfig = z.infer<typeof themeConfigSchema>
 export type HeroBlock = z.infer<typeof heroBlockSchema>
+export type TypingBannerBlock = z.infer<typeof typingBannerBlockSchema>
+export type RadarChartConfig = z.infer<typeof radarChartSchema>
+export type SkillRadarBlock = z.infer<typeof skillRadarBlockSchema>
 export type EmblemBlock = z.infer<typeof emblemBlockSchema>
 export type NeofetchBlock = z.infer<typeof neofetchBlockSchema>
 export type CodeCardBlock = z.infer<typeof codeCardBlockSchema>

@@ -21,7 +21,7 @@ export function TechIconPicker({ selectedIds, onToggle }: TechIconPickerProps) {
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search 67 icons (e.g. rust, docker)..."
+          placeholder="Search 82 icons (e.g. terraform, rust)..."
           className="h-7 w-full rounded-md border border-zinc-800 bg-zinc-900 pl-8 pr-2 text-xs text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-emerald-500/60"
         />
       </div>

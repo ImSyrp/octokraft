@@ -4,13 +4,17 @@ import { getTechIcon, searchTechIcons, TECH_ICONS } from '../index.js'
 import { getSocialIcon, SOCIAL_PLATFORM_IDS } from '../social.js'
 
 describe('icons registry', () => {
-  it('provides 67 unique tech vector icons across 4 categories', () => {
-    expect(TECH_ICONS).toHaveLength(67)
+  it('provides 82 unique tech vector icons across 4 categories', () => {
+    expect(TECH_ICONS).toHaveLength(82)
     const ids = new Set(TECH_ICONS.map((icon) => icon.id))
-    expect(ids.size).toBe(67)
+    expect(ids.size).toBe(82)
     expect(getTechIcon('go')?.name).toBe('Go')
     expect(getTechIcon('rust')?.name).toBe('Rust')
     expect(getTechIcon('cloudflare')?.category).toBe('databases-cloud')
+    expect(getTechIcon('terraform')?.name).toBe('Terraform')
+    expect(getTechIcon('grafana')?.category).toBe('databases-cloud')
+    expect(getTechIcon('trivy')?.name).toBe('Trivy')
+    expect(getTechIcon('githubactions')?.name).toBe('GitHub Actions')
   })
 
   it('filters tech icons by query and category', () => {

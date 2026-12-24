@@ -12,7 +12,13 @@ export const BLOCK_CATALOG: BlockCatalogEntry[] = [
     type: 'hero',
     label: 'Hero Banner',
     category: 'Heroes & Art',
-    description: '5 animated header styles (Terminal, Aurora, Cyber, Swiss, Bento)',
+    description: '6 animated styles (Terminal, Aurora, Cyber, Swiss, Bento, Vim Split)',
+  },
+  {
+    type: 'typing-banner',
+    label: 'Typing Tagline',
+    category: 'Heroes & Art',
+    description: 'Pure-SVG rotating typewriter banner — replaces external typing APIs',
   },
   {
     type: 'emblem',
@@ -39,6 +45,12 @@ export const BLOCK_CATALOG: BlockCatalogEntry[] = [
     description: 'RPG profile card with mission details and animated XP bars',
   },
   {
+    type: 'skill-radar',
+    label: 'Skill Radar',
+    category: 'Identity & Story',
+    description: 'Animated single or dual polygonal skill radar charts (5–8 axes)',
+  },
+  {
     type: 'featured-projects',
     label: 'Featured Projects',
     category: 'Identity & Story',
@@ -54,13 +66,13 @@ export const BLOCK_CATALOG: BlockCatalogEntry[] = [
     type: 'divider',
     label: 'Section Divider',
     category: 'Layout & Stack',
-    description: '4 divider styles including pill-icon synth waves and terminal paths',
+    description: '5 divider styles including pill-icon waves, terminal paths & CLI commands',
   },
   {
     type: 'tech-stack',
     label: 'Tech Arsenal',
     category: 'Layout & Stack',
-    description: '67 built-in vector icons in glow cards, minimal pills, or compact tiles',
+    description: '82 built-in vector icons in glow cards, pills, tiles, or YAML tree',
   },
   {
     type: 'github-stats',
@@ -114,6 +126,21 @@ export function createDefaultBlock(
         statusBadge: 'Building',
         location: 'Earth',
         emblemId: 'globe',
+      }
+    case 'typing-banner':
+      return {
+        id,
+        type: 'typing-banner',
+        enabled: true,
+        lines: [
+          'Infrastructure as Code | CI/CD | Cloud Native',
+          'Building reliable, zero-bloat systems',
+          'Coffee · Retro · Open Source',
+        ],
+        speedSeconds: 3.4,
+        prefix: '',
+        align: 'center',
+        showCursor: true,
       }
     case 'emblem':
       return {
@@ -174,6 +201,36 @@ export function createDefaultBlock(
           { label: 'Frontend Craft', percent: 80 },
           { label: 'DevOps & Tooling', percent: 72 },
         ],
+      }
+    case 'skill-radar':
+      return {
+        id,
+        type: 'skill-radar',
+        enabled: true,
+        mode: 'dual',
+        primary: {
+          title: 'DevOps Skill Radar',
+          axes: [
+            { label: 'CI/CD', value: 90 },
+            { label: 'Cloud', value: 84 },
+            { label: 'Kubernetes', value: 86 },
+            { label: 'IaC', value: 82 },
+            { label: 'Observability', value: 78 },
+            { label: 'SRE', value: 80 },
+          ],
+        },
+        secondary: {
+          title: 'Language Stack',
+          axes: [
+            { label: 'Go', value: 84 },
+            { label: 'Python', value: 88 },
+            { label: 'TypeScript', value: 90 },
+            { label: 'Bash', value: 86 },
+            { label: 'SQL', value: 80 },
+            { label: 'YAML / HCL', value: 92 },
+          ],
+        },
+        caption: 'signals: skill_radar · status: healthy',
       }
     case 'featured-projects':
       return {

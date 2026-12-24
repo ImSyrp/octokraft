@@ -138,6 +138,26 @@ function renderAnimatedGradient(block: DividerBlock, ctx: RenderContext, mode: T
   return svgDoc({ width: 900, height: 44, defs, style, body })
 }
 
+function renderCliCommand(block: DividerBlock, ctx: RenderContext, mode: ThemeMode): string {
+  const t = getModeTokens(ctx.theme, mode)
+  const fonts = pickFonts(ctx.theme.fontStyle)
+  const raw = truncateText((block.label || 'whoami').replace(/^\$\s*/, ''), 48)
+  const parts = raw.split(/\s+/)
+  const spans = parts
+    .map((tok, i) => {
+      const fill = tok.startsWith('-') ? t.accentSecondary : i === 0 ? t.text : t.textMuted
+      const weight = i === 0 ? '700' : '600'
+      return `<tspan fill="${fill}" font-weight="${weight}">${escapeXml(tok)}</tspan>`
+    })
+    .join(' ')
+  const pillW = Math.min(860, Math.max(170, raw.length * 8.4 + 54))
+  const body = `  <line x1="16" y1="22" x2="884" y2="22" stroke="${t.border}" stroke-opacity="0.8" stroke-width="1"/>
+  <rect x="16" y="7" width="${pillW}" height="30" rx="8" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
+  <text x="30" y="26" font-family="${fonts.mono}" font-size="13" font-weight="800" fill="${t.accent}">$</text>
+  <text x="48" y="26" font-family="${fonts.mono}" font-size="13">${spans}</text>`
+  return svgDoc({ width: 900, height: 44, title: raw, body })
+}
+
 export function renderDivider(block: DividerBlock, ctx: RenderContext): RenderedAsset[] {
   const render = (mode: ThemeMode) => {
     switch (block.variant) {
@@ -147,6 +167,8 @@ export function renderDivider(block: DividerBlock, ctx: RenderContext): Rendered
         return renderTerminalPath(block, ctx, mode)
       case 'animated-gradient':
         return renderAnimatedGradient(block, ctx, mode)
+      case 'cli-command':
+        return renderCliCommand(block, ctx, mode)
       default:
         return renderPillIcon(block, ctx, mode)
     }

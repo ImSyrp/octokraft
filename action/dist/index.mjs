@@ -827,6 +827,23 @@ function renderAnimatedGradient(block, ctx, mode) {
   </g>`;
   return svgDoc({ width: 900, height: 44, defs, style, body });
 }
+function renderCliCommand(block, ctx, mode) {
+  const t = getModeTokens(ctx.theme, mode);
+  const fonts = pickFonts(ctx.theme.fontStyle);
+  const raw = truncateText((block.label || "whoami").replace(/^\$\s*/, ""), 48);
+  const parts = raw.split(/\s+/);
+  const spans = parts.map((tok, i) => {
+    const fill = tok.startsWith("-") ? t.accentSecondary : i === 0 ? t.text : t.textMuted;
+    const weight = i === 0 ? "700" : "600";
+    return `<tspan fill="${fill}" font-weight="${weight}">${escapeXml(tok)}</tspan>`;
+  }).join(" ");
+  const pillW = Math.min(860, Math.max(170, raw.length * 8.4 + 54));
+  const body = `  <line x1="16" y1="22" x2="884" y2="22" stroke="${t.border}" stroke-opacity="0.8" stroke-width="1"/>
+  <rect x="16" y="7" width="${pillW}" height="30" rx="8" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
+  <text x="30" y="26" font-family="${fonts.mono}" font-size="13" font-weight="800" fill="${t.accent}">$</text>
+  <text x="48" y="26" font-family="${fonts.mono}" font-size="13">${spans}</text>`;
+  return svgDoc({ width: 900, height: 44, title: raw, body });
+}
 function renderDivider(block, ctx) {
   const render = (mode) => {
     switch (block.variant) {
@@ -836,6 +853,8 @@ function renderDivider(block, ctx) {
         return renderTerminalPath(block, ctx, mode);
       case "animated-gradient":
         return renderAnimatedGradient(block, ctx, mode);
+      case "cli-command":
+        return renderCliCommand(block, ctx, mode);
       default:
         return renderPillIcon(block, ctx, mode);
     }
@@ -1053,6 +1072,28 @@ function renderRolePills(pills, xStart, y, accent, badgeBg, badgeText, mono) {
     x += width + 8;
   }
   return out.join("\n  ");
+}
+function renderDitherPortraitMarkup(pixels, x, y, cellSize, ramp) {
+  const rects = [];
+  for (let row = 0; row < 32; row++) {
+    let col = 0;
+    while (col < 32) {
+      const ch = pixels[row * 32 + col] ?? "0";
+      let span = 1;
+      while (col + span < 32 && pixels[row * 32 + col + span] === ch) {
+        span += 1;
+      }
+      const tone = Number(ch);
+      const fill = ramp[tone === 1 ? 1 : tone === 2 ? 2 : tone === 3 ? 3 : 0];
+      if (tone > 0) {
+        rects.push(
+          `<rect x="${x + col * cellSize}" y="${y + row * cellSize}" width="${span * cellSize}" height="${cellSize}" fill="${fill}"/>`
+        );
+      }
+      col += span;
+    }
+  }
+  return rects.join("\n      ");
 }
 function renderTerminalDev(block, ctx, mode) {
   const t = getModeTokens(ctx.theme, mode);
@@ -1308,6 +1349,82 @@ function renderBentoCover(block, ctx, mode) {
   <text x="638" y="185" font-family="${fonts.heading}" font-size="18" font-weight="700" fill="${t.text}">${escapeXml(truncateText(block.location || "Remote", 20))}</text>`}`;
   return svgDoc({ width: 900, height: 240, title: block.title, style, body });
 }
+function renderVimSplit(block, ctx, mode) {
+  const t = getModeTokens(ctx.theme, mode);
+  const fonts = pickFonts(ctx.theme.fontStyle);
+  const anim = ctx.theme.animations;
+  const rx = ctx.theme.radiusPx;
+  const idBlink = defsId(block.id, mode, "vimcur");
+  const idClip = defsId(block.id, mode, "pclip");
+  const emblem = !block.portrait && block.emblemId ? renderEmblemGroup(block.emblemId, {
+    tokens: t,
+    mode,
+    blockId: `${block.id}-emb`,
+    animations: anim,
+    customEmblems: ctx.customEmblems
+  }) : null;
+  const defaultYamlLines = [
+    { key: "name", value: block.title },
+    { key: "role", value: block.subtitle || "Software Engineer" },
+    { key: "status", value: block.statusBadge || "online" },
+    { key: "location", value: block.location || "Remote" },
+    { key: "focus", value: block.rolePills.join(" \xB7 ") || "Systems & Tooling" },
+    { key: "tagline", value: block.taglines[0] || block.greeting || "Building cleanly." }
+  ];
+  const yamlRows = (block.yamlLines && block.yamlLines.length > 0 ? block.yamlLines : defaultYamlLines).slice(0, 9);
+  const portraitRamp = mode === "dark" ? [t.bg, t.border, t.accentSecondary, t.accent] : [t.bg, t.border, t.accentSecondary, t.accent];
+  const leftPaneContent = block.portrait ? `<rect x="46" y="106" width="224" height="224" rx="6" fill="${t.bg}" stroke="${t.border}" stroke-width="1"/>
+    <g clip-path="url(#${idClip})">
+      ${renderDitherPortraitMarkup(block.portrait.pixels, 46, 106, 7, portraitRamp)}
+    </g>` : emblem ? `<g transform="translate(68, 128) scale(1.12)">${emblem.markup}</g>` : `<rect x="46" y="106" width="224" height="224" rx="8" fill="${t.bg}" stroke="${t.border}" stroke-width="1"/>
+    <circle cx="158" cy="196" r="46" fill="${t.accent}" fill-opacity="0.22" stroke="${t.accent}" stroke-width="2"/>
+    <circle cx="158" cy="196" r="24" fill="${t.accentSecondary}" fill-opacity="0.35"/>
+    <text x="158" y="286" text-anchor="middle" font-family="${fonts.mono}" font-size="11" font-weight="600" fill="${t.textMuted}">${escapeXml(truncateText(block.title, 22))}</text>`;
+  const lineMarkup = yamlRows.map((row, idx) => {
+    const y = 122 + idx * 21;
+    const lineNum = String(idx + 1).padStart(2, " ");
+    return `<text x="364" y="${y}" text-anchor="end" font-family="${fonts.mono}" font-size="12" fill="${t.textMuted}" opacity="0.6">${lineNum}</text>
+  <text x="382" y="${y}" font-family="${fonts.mono}" font-size="12.5"><tspan fill="${t.syntax.property}" font-weight="600">${escapeXml(truncateText(row.key, 18))}:</tspan> <tspan fill="${t.syntax.string}">${escapeXml(truncateText(row.value, 46))}</tspan></text>`;
+  }).join("\n  ");
+  const curY = 122 + yamlRows.length * 21;
+  const defs = block.portrait ? `    <clipPath id="${idClip}"><rect x="46" y="106" width="224" height="224" rx="6"/></clipPath>` : "";
+  const style = [
+    anim ? `@keyframes ${idBlink}-kf { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.${idBlink} { animation: ${idBlink}-kf 1.1s steps(1, end) infinite; }` : "",
+    emblem?.css ?? "",
+    reducedMotionCss(anim)
+  ].filter(Boolean).join("\n");
+  const body = `  <rect x="1" y="1" width="898" height="358" rx="${rx}" fill="${t.bg}" stroke="${t.border}" stroke-width="1.5"/>
+  <path d="M2 ${rx + 1} A${rx} ${rx} 0 0 1 ${rx + 1} 2 H${899 - rx} A${rx} ${rx} 0 0 1 898 ${rx + 1} V38 H2 Z" fill="${t.surfaceAlt}"/>
+  <line x1="2" y1="38" x2="898" y2="38" stroke="${t.border}" stroke-width="1"/>
+  <circle cx="24" cy="20" r="5.5" fill="#ff5f57"/>
+  <circle cx="42" cy="20" r="5.5" fill="#febc2e"/>
+  <circle cx="60" cy="20" r="5.5" fill="#28c840"/>
+  <text x="450" y="24" text-anchor="middle" font-family="${fonts.mono}" font-size="12" font-weight="600" fill="${t.textMuted}">vim profile.yml</text>
+
+  <rect x="22" y="54" width="272" height="288" rx="8" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
+  <line x1="22" y1="84" x2="294" y2="84" stroke="${t.border}" stroke-width="1"/>
+  <text x="36" y="73" font-family="${fonts.mono}" font-size="11" font-weight="700" fill="${t.accent}">${block.portrait ? `dither://${block.portrait.algorithm}-32px` : "emblem://preview"}</text>
+  ${leftPaneContent}
+
+  <rect x="312" y="54" width="566" height="288" rx="8" fill="${t.surface}" stroke="${t.border}" stroke-width="1"/>
+  <line x1="312" y1="84" x2="878" y2="84" stroke="${t.border}" stroke-width="1"/>
+  <text x="328" y="73" font-family="${fonts.mono}" font-size="11" font-weight="700" fill="${t.syntax.keyword}">profile.yml</text>
+  <text x="864" y="73" text-anchor="end" font-family="${fonts.mono}" font-size="10.5" fill="${t.textMuted}">yaml \xB7 readonly</text>
+  <text x="382" y="102" font-family="${fonts.mono}" font-size="11.5" font-style="italic" fill="${t.syntax.comment}"># ${escapeXml(truncateText(block.greeting || "Welcome to my GitHub profile", 52))}</text>
+  ${lineMarkup}
+  <text x="364" y="${curY}" text-anchor="end" font-family="${fonts.mono}" font-size="12" fill="${t.textMuted}" opacity="0.5">${String(yamlRows.length + 1).padStart(2, " ")}</text>
+  <rect x="382" y="${curY - 11}" width="8" height="14" rx="1" fill="${t.accent}"${anim ? ` class="${idBlink}"` : ""}/>
+
+  <line x1="312" y1="308" x2="878" y2="308" stroke="${t.border}" stroke-width="1"/>
+  <rect x="313" y="309" width="564" height="32" rx="0" fill="${t.surfaceAlt}"/>
+  <rect x="324" y="315" width="66" height="20" rx="4" fill="${t.accent}"/>
+  <text x="357" y="329" text-anchor="middle" font-family="${fonts.mono}" font-size="10.5" font-weight="800" fill="${t.bg}">NORMAL</text>
+  <text x="404" y="329" font-family="${fonts.mono}" font-size="11.5" font-weight="600" fill="${t.text}">profile.yml</text>
+  <text x="512" y="329" font-family="${fonts.mono}" font-size="11" fill="${t.textMuted}">[utf-8]</text>
+  <text x="862" y="329" text-anchor="end" font-family="${fonts.mono}" font-size="11" fill="${t.textMuted}">${yamlRows.length}L \xB7 ${escapeXml(truncateText(block.statusBadge || "online", 18))}</text>`;
+  return svgDoc({ width: 900, height: 360, title: block.title, defs, style, body });
+}
 function renderHero(block, ctx) {
   const pick = (mode) => {
     switch (block.variant) {
@@ -1319,11 +1436,13 @@ function renderHero(block, ctx) {
         return renderMinimalSwiss(block, ctx, mode);
       case "bento-cover":
         return renderBentoCover(block, ctx, mode);
+      case "vim-split":
+        return renderVimSplit(block, ctx, mode);
       default:
         return renderTerminalDev(block, ctx, mode);
     }
   };
-  const height = block.variant === "bento-cover" ? 240 : block.variant === "aurora-wave" ? 230 : block.variant === "cyber-grid" ? 220 : block.variant === "minimal-swiss" ? 200 : 210;
+  const height = block.variant === "vim-split" ? 360 : block.variant === "bento-cover" ? 240 : block.variant === "aurora-wave" ? 230 : block.variant === "cyber-grid" ? 220 : block.variant === "minimal-swiss" ? 200 : 210;
   return [
     {
       assetKey: block.id,
@@ -1537,6 +1656,133 @@ function renderQuestLog(block, ctx) {
   ];
 }
 
+// ../packages/core/src/renderers/skill-radar.ts
+function polarPoint(radius, idx, total) {
+  const angle = -Math.PI / 2 + idx * Math.PI * 2 / total;
+  return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+}
+function fmt(n) {
+  return n.toFixed(1);
+}
+function renderChartGroup(chart, cx, cy, maxRadius, accent, text, textMuted, border, fontHeading, fontBody, animClass) {
+  const axes = chart.axes.slice(0, 8);
+  const total = Math.max(5, axes.length);
+  const ringLevels = [1, 0.75, 0.5, 0.25];
+  const rings = ringLevels.map((level, rIdx) => {
+    const pts = Array.from({ length: total }, (_, i) => {
+      const [x, y] = polarPoint(maxRadius * level, i, total);
+      return `${fmt(x)},${fmt(y)}`;
+    }).join(" ");
+    const opacity = (0.9 - rIdx * 0.16).toFixed(2);
+    return `<polygon points="${pts}" fill="none" stroke="${border}" stroke-width="1" stroke-opacity="${opacity}"/>`;
+  }).join("\n    ");
+  const spokes = Array.from({ length: total }, (_, i) => {
+    const [x, y] = polarPoint(maxRadius, i, total);
+    return `<line x1="0" y1="0" x2="${fmt(x)}" y2="${fmt(y)}" stroke="${border}" stroke-width="1" stroke-opacity="0.7"/>`;
+  }).join("\n    ");
+  const dataCoords = axes.map((axis, i) => {
+    const pct = Math.max(0, Math.min(100, axis.value)) / 100;
+    return polarPoint(maxRadius * pct, i, total);
+  });
+  const dataPoints = dataCoords.map(([x, y]) => `${fmt(x)},${fmt(y)}`).join(" ");
+  const dots = dataCoords.map(([x, y]) => `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="3.4" fill="${accent}"/>`).join("\n      ");
+  const labels = axes.map((axis, i) => {
+    const [lx, ly] = polarPoint(maxRadius + 20, i, total);
+    const anchor = Math.abs(lx) < 10 ? "middle" : lx > 0 ? "start" : "end";
+    const label = truncateText(axis.label, 18);
+    return `<text x="${fmt(lx)}" y="${fmt(ly + 3)}" text-anchor="${anchor}" font-family="${fontBody}" font-size="11.5" font-weight="600" fill="${textMuted}">${escapeXml(label)}</text>`;
+  }).join("\n    ");
+  const titleY = -maxRadius - 38;
+  return `<g transform="translate(${cx}, ${cy})">
+    <text x="0" y="${titleY}" text-anchor="middle" font-family="${fontHeading}" font-size="14" font-weight="700" fill="${text}">${escapeXml(truncateText(chart.title, 30))}</text>
+    ${rings}
+    ${spokes}
+    <g${animClass ? ` class="${animClass}"` : ""}>
+      <polygon points="${dataPoints}" fill="${accent}" fill-opacity="0.24" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round"/>
+      ${dots}
+    </g>
+    ${labels}
+  </g>`;
+}
+function renderOne6(block, ctx, mode) {
+  const t = getModeTokens(ctx.theme, mode);
+  const fonts = pickFonts(ctx.theme.fontStyle);
+  const anim = ctx.theme.animations;
+  const rx = ctx.theme.radiusPx;
+  const hasSecondary = block.mode === "dual" && Boolean(block.secondary);
+  const height = block.caption.trim() ? 356 : 332;
+  const idScale = defsId(block.id, mode, "grow");
+  const style = [
+    anim ? `@keyframes ${idScale}-kf { from { transform: scale(0.08); opacity: 0.2; } to { transform: scale(1); opacity: 1; } }
+.${idScale} { transform-origin: 0px 0px; animation: ${idScale}-kf 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards; }` : "",
+    reducedMotionCss(anim)
+  ].filter(Boolean).join("\n");
+  const chartsMarkup = hasSecondary && block.secondary ? `${renderChartGroup(
+    block.primary,
+    228,
+    178,
+    92,
+    t.accent,
+    t.text,
+    t.textMuted,
+    t.border,
+    fonts.heading,
+    fonts.body,
+    anim ? idScale : ""
+  )}
+  <line x1="450" y1="38" x2="450" y2="${height - (block.caption.trim() ? 42 : 24)}" stroke="${t.border}" stroke-dasharray="4 4"/>
+  ${renderChartGroup(
+    block.secondary,
+    672,
+    178,
+    92,
+    t.accentSecondary,
+    t.text,
+    t.textMuted,
+    t.border,
+    fonts.heading,
+    fonts.body,
+    anim ? idScale : ""
+  )}` : renderChartGroup(
+    block.primary,
+    450,
+    182,
+    104,
+    t.accent,
+    t.text,
+    t.textMuted,
+    t.border,
+    fonts.heading,
+    fonts.body,
+    anim ? idScale : ""
+  );
+  const captionMarkup = block.caption.trim() ? `<text x="450" y="${height - 16}" text-anchor="middle" font-family="${fonts.mono}" font-size="11" fill="${t.textMuted}">${escapeXml(truncateText(block.caption, 86))}</text>` : "";
+  const body = `  <rect x="1" y="1" width="898" height="${height - 2}" rx="${rx}" fill="${t.surface}" stroke="${t.border}" stroke-width="1.5"/>
+  ${chartsMarkup}
+  ${captionMarkup}`;
+  return svgDoc({
+    width: 900,
+    height,
+    title: block.primary.title || "Skill Radar",
+    style,
+    body
+  });
+}
+function renderSkillRadar(block, ctx) {
+  const height = block.caption.trim() ? 356 : 332;
+  return [
+    {
+      assetKey: block.id,
+      filenameBase: block.id,
+      width: 900,
+      height,
+      dark: renderOne6(block, ctx, "dark"),
+      light: renderOne6(block, ctx, "light"),
+      alt: `${block.primary.title}${block.mode === "dual" && block.secondary ? ` & ${block.secondary.title}` : ""}`
+    }
+  ];
+}
+
 // ../packages/core/src/icons/social.ts
 var SOCIAL_PLATFORM_IDS = [
   "github",
@@ -1717,7 +1963,7 @@ function prepareEmbeddedSnake(rawSvg) {
     `<svg x="16" y="172" width="868" height="170" viewBox="${escapeXml(viewBox)}" preserveAspectRatio="xMidYMid meet">`
   );
 }
-function renderOne6(block, ctx, mode) {
+function renderOne7(block, ctx, mode) {
   const t = getModeTokens(ctx.theme, mode);
   const fonts = pickFonts(ctx.theme.fontStyle);
   const rx = ctx.theme.radiusPx;
@@ -1779,12 +2025,121 @@ function renderStreakSnake(block, ctx) {
       filenameBase: block.id,
       width: 900,
       height,
-      dark: renderOne6(block, ctx, "dark"),
-      light: renderOne6(block, ctx, "light"),
+      dark: renderOne7(block, ctx, "dark"),
+      light: renderOne7(block, ctx, "light"),
       alt: `${ctx.metrics.username} Contribution Streak`
     }
   ];
 }
+
+// ../packages/core/src/icons/tech-devops.ts
+var DEVOPS_TECH_ICONS = [
+  {
+    id: "terraform",
+    name: "Terraform",
+    category: "databases-cloud",
+    color: "#844FBA",
+    svg: (c) => `<polygon points="4,3.5 9.5,6.7 9.5,13 4,9.8" stroke="${c}" stroke-width="1.5" stroke-linejoin="round" fill="${c}" fill-opacity="0.25"/><polygon points="10.8,7.4 16.3,10.6 16.3,16.9 10.8,13.7" stroke="${c}" stroke-width="1.5" stroke-linejoin="round" fill="${c}" fill-opacity="0.45"/><polygon points="10.8,15.2 16.3,18.4 16.3,22 10.8,18.8" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"/><polygon points="17.5,7.4 22.2,4.7 22.2,11 17.5,13.7" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"/>`
+  },
+  {
+    id: "ansible",
+    name: "Ansible",
+    category: "databases-cloud",
+    color: "#EE0000",
+    svg: (c) => `<circle cx="12" cy="12" r="9" stroke="${c}" stroke-width="1.8"/><path d="M12.2 6.5L16.2 16.5L11.4 12.6L8.2 16.5L12.2 6.5Z" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`
+  },
+  {
+    id: "azure",
+    name: "Azure",
+    category: "databases-cloud",
+    color: "#0078D4",
+    svg: (c) => `<path d="M13 3.5L5.2 18.5H9.6L15 8L19.5 18.5H11.5L13 15.5H15.5" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 3.5L21 18.5H18" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`
+  },
+  {
+    id: "prometheus",
+    name: "Prometheus",
+    category: "databases-cloud",
+    color: "#E6522C",
+    svg: (c) => `<circle cx="12" cy="12" r="9" stroke="${c}" stroke-width="1.7"/><path d="M12 15.5C9.2 15.5 7.8 13.6 8.3 11.1C8.8 12.1 9.6 12.3 9.9 10.6C10.3 8.8 11.6 7.4 12 6.2C12.7 8 13.8 9.2 14.1 10.9C14.5 12 15 11.9 15.6 10.8C16.2 13.4 14.8 15.5 12 15.5Z" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"/><line x1="8" y1="18" x2="16" y2="18" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/>`
+  },
+  {
+    id: "grafana",
+    name: "Grafana",
+    category: "databases-cloud",
+    color: "#F46800",
+    svg: (c) => `<path d="M12 19C7.8 19 4.8 16 4.8 11.8C4.8 7.5 8 4.6 12.1 4.6C16 4.6 18.8 7.3 18.8 10.8C18.8 13.8 16.5 16 13.6 16C11.4 16 9.8 14.4 9.8 12.3C9.8 10.7 11 9.6 12.5 9.6C13.7 9.6 14.5 10.4 14.5 11.5" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/><path d="M12 2.5V4.6M18.2 5.4L16.7 6.9M21.2 11.5H19M5.8 5.4L7.3 6.9M2.8 11.5H5" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>`
+  },
+  {
+    id: "datadog",
+    name: "Datadog",
+    category: "databases-cloud",
+    color: "#632CA6",
+    svg: (c) => `<rect x="4" y="4" width="16" height="16" rx="3" stroke="${c}" stroke-width="1.7"/><path d="M7.5 16L9.5 10.5L12 13L14.5 8.5L16.5 16" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="10.5" r="1" fill="${c}"/><circle cx="14.5" cy="8.5" r="1" fill="${c}"/>`
+  },
+  {
+    id: "sentry",
+    name: "Sentry",
+    category: "databases-cloud",
+    color: "#8B5CF6",
+    svg: (c) => `<path d="M13.3 4.2L19.8 15.8C20.2 16.5 19.7 17.5 18.8 17.5H15.5" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 8.2L16.3 17.5H12.4" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.6 12.2L11.7 17.5H5.2C4.3 17.5 3.8 16.5 4.2 15.8L6.8 11.2" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`
+  },
+  {
+    id: "gitlab",
+    name: "GitLab",
+    category: "databases-cloud",
+    color: "#FC6D26",
+    svg: (c) => `<path d="M12 20.2L4.2 14.3L6.2 4.5L9.3 10.8H14.7L17.8 4.5L19.8 14.3L12 20.2Z" stroke="${c}" stroke-width="1.7" stroke-linejoin="round"/><path d="M4.2 14.3L9.3 10.8L12 20.2L14.7 10.8L19.8 14.3" stroke="${c}" stroke-width="1.3" stroke-linejoin="round"/>`
+  },
+  {
+    id: "bitbucket",
+    name: "Bitbucket",
+    category: "databases-cloud",
+    color: "#2684FF",
+    svg: (c) => `<path d="M3.5 5H20.5L18.4 19H5.6L3.5 5Z" stroke="${c}" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.8 10H15.2L14.3 15H9.7L8.8 10Z" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`
+  },
+  {
+    id: "githubactions",
+    name: "GitHub Actions",
+    category: "databases-cloud",
+    color: "#2088FF",
+    svg: (c) => `<circle cx="7" cy="7" r="3" stroke="${c}" stroke-width="1.7"/><circle cx="17" cy="7" r="3" stroke="${c}" stroke-width="1.7"/><circle cx="12" cy="17.5" r="3" stroke="${c}" stroke-width="1.7"/><path d="M10 7H14M8.5 9.6L10.8 14.8M15.5 9.6L13.2 14.8" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/><polygon points="6.2,5.6 8.6,7 6.2,8.4" fill="${c}"/>`
+  },
+  {
+    id: "bash",
+    name: "Bash",
+    category: "languages",
+    color: "#4EAA25",
+    svg: (c) => `<rect x="3" y="4.5" width="18" height="15" rx="3" stroke="${c}" stroke-width="1.8"/><path d="M7 9.5L10.2 12L7 14.5" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="14.8" x2="16.5" y2="14.8" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/>`
+  },
+  {
+    id: "fastapi",
+    name: "FastAPI",
+    category: "frameworks",
+    color: "#05998B",
+    svg: (c) => `<circle cx="12" cy="12" r="9" stroke="${c}" stroke-width="1.8"/><path d="M13 5.5L8 13H12L11 18.5L16 11H12L13 5.5Z" fill="${c}"/>`
+  },
+  {
+    id: "dynamodb",
+    name: "DynamoDB",
+    category: "databases-cloud",
+    color: "#4053D6",
+    svg: (c) => `<ellipse cx="12" cy="6" rx="7" ry="2.6" stroke="${c}" stroke-width="1.7"/><path d="M5 6V17.5C5 19 8.1 20 12 20C15.9 20 19 19 19 17.5V6" stroke="${c}" stroke-width="1.7"/><path d="M12.8 9.2L9.4 13.5H12.2L11.2 17.5L14.8 13H12L12.8 9.2Z" fill="${c}"/>`
+  },
+  {
+    id: "sonarqube",
+    name: "SonarQube",
+    category: "tools-os",
+    color: "#4E9BCD",
+    svg: (c) => `<path d="M4.5 18.5C4.5 11.8 9.8 6.5 16.5 6.5" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/><path d="M4.5 14C4.5 9.8 7.8 6.5 12 6.5" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.75"/><path d="M8.5 18.5C8.5 14 12 10.5 16.5 10.5" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/><circle cx="17.5" cy="17.5" r="2.2" fill="${c}"/>`
+  },
+  {
+    id: "trivy",
+    name: "Trivy",
+    category: "tools-os",
+    color: "#19A7CE",
+    svg: (c) => `<path d="M12 3L19.5 6V11.8C19.5 16.4 16.4 19.7 12 21.2C7.6 19.7 4.5 16.4 4.5 11.8V6L12 3Z" stroke="${c}" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 11.2L11 13.7L15.8 8.8" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
+  }
+];
 
 // ../packages/core/src/icons/tech-dylan.ts
 var DYLAN_TECH_ICONS = [
@@ -2264,7 +2619,11 @@ var MODERN_TECH_ICONS = [
 ];
 
 // ../packages/core/src/icons/index.ts
-var TECH_ICONS = [...DYLAN_TECH_ICONS, ...MODERN_TECH_ICONS];
+var TECH_ICONS = [
+  ...DYLAN_TECH_ICONS,
+  ...MODERN_TECH_ICONS,
+  ...DEVOPS_TECH_ICONS
+];
 var TECH_ICON_MAP = new Map(TECH_ICONS.map((icon) => [icon.id, icon]));
 function getTechIcon(id) {
   return TECH_ICON_MAP.get(id.toLowerCase());
@@ -2380,6 +2739,74 @@ function renderBoard(block, ctx, mode) {
     height
   };
 }
+function renderYamlTree(block, ctx, mode) {
+  const t = getModeTokens(ctx.theme, mode);
+  const fonts = pickFonts(ctx.theme.fontStyle);
+  const rx = ctx.theme.radiusPx;
+  const groups = block.groups.slice(0, 6);
+  const rows = Math.ceil(groups.length / 2);
+  const cellW = 422;
+  const cellH = 122;
+  const gapX = 16;
+  const gapY = 14;
+  const bodyTop = 54;
+  const bodyBottom = bodyTop + rows * cellH + Math.max(0, rows - 1) * gapY;
+  const height = bodyBottom + 54;
+  const cmdTitle = truncateText(
+    block.commandTitle || `${ctx.metrics.username || "dev"}:~$ cat tech-stack.yaml`,
+    52
+  );
+  const statusFooter = truncateText(
+    block.statusFooter || "status: ready  \xB7  environment: production",
+    70
+  );
+  const cells = groups.map((group, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const x = 20 + col * (cellW + gapX);
+    const y = bodyTop + row * (cellH + gapY);
+    const branch = idx === groups.length - 1 ? "\u2570\u2500" : "\u251C\u2500";
+    const keySlug = group.title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    const resolved = group.icons.map((id) => getTechIcon(id)).filter((icon) => Boolean(icon)).slice(0, 9);
+    const iconsSvg = resolved.map((icon, i) => {
+      const strokeColor = icon.id === "github" || icon.id === "nextjs" ? t.text : icon.color;
+      const ix = 16 + i * 42;
+      return `<g transform="translate(${ix}, 44)">
+      <title>${escapeXml(icon.name)}</title>
+      <rect x="0" y="0" width="34" height="34" rx="8" fill="${t.bg}" stroke="${t.border}" stroke-width="1"/>
+      <g transform="translate(5, 5)">${icon.svg(strokeColor)}</g>
+    </g>`;
+    }).join("\n    ");
+    const namesLine = truncateText(resolved.map((i) => i.name).join(" \xB7 "), 58);
+    return `<g transform="translate(${x}, ${y})">
+    <rect x="0" y="0" width="${cellW}" height="${cellH}" rx="10" fill="${t.surfaceAlt}" stroke="${t.border}" stroke-width="1"/>
+    <text x="16" y="26" font-family="${fonts.mono}" font-size="12" font-weight="700"><tspan fill="${t.accent}">${branch}</tspan> <tspan fill="${t.syntax.property}">${escapeXml(keySlug || "stack")}:</tspan></text>
+    ${iconsSvg}
+    <text x="16" y="104" font-family="${fonts.mono}" font-size="10.5" fill="${t.textMuted}">${escapeXml(namesLine)}</text>
+  </g>`;
+  }).join("\n  ");
+  const body = `  <rect x="1" y="1" width="898" height="${height - 2}" rx="${rx}" fill="${t.surface}" stroke="${t.border}" stroke-width="1.5"/>
+  <path d="M2 ${rx + 1} A${rx} ${rx} 0 0 1 ${rx + 1} 2 H${899 - rx} A${rx} ${rx} 0 0 1 898 ${rx + 1} V38 H2 Z" fill="${t.surfaceAlt}"/>
+  <line x1="2" y1="38" x2="898" y2="38" stroke="${t.border}" stroke-width="1"/>
+  <circle cx="22" cy="20" r="5" fill="#ff5f57"/>
+  <circle cx="38" cy="20" r="5" fill="#febc2e"/>
+  <circle cx="54" cy="20" r="5" fill="#28c840"/>
+  <text x="74" y="24" font-family="${fonts.mono}" font-size="11.5" font-weight="600" fill="${t.textMuted}">${escapeXml(cmdTitle)}</text>
+  ${cells}
+  <line x1="2" y1="${height - 38}" x2="898" y2="${height - 38}" stroke="${t.border}" stroke-width="1"/>
+  <circle cx="26" cy="${height - 19}" r="3.5" fill="${t.accent}"/>
+  <text x="38" y="${height - 15}" font-family="${fonts.mono}" font-size="11" fill="${t.textMuted}">${escapeXml(statusFooter)}</text>`;
+  return {
+    svg: svgDoc({
+      width: 900,
+      height,
+      title: "Tech Stack YAML",
+      style: reducedMotionCss(ctx.theme.animations),
+      body
+    }),
+    height
+  };
+}
 function renderTechStack(block, ctx) {
   if (block.layout === "individual") {
     const seen = /* @__PURE__ */ new Set();
@@ -2405,6 +2832,21 @@ function renderTechStack(block, ctx) {
     }
     return out;
   }
+  if (block.style === "yaml-tree") {
+    const dark2 = renderYamlTree(block, ctx, "dark");
+    const light2 = renderYamlTree(block, ctx, "light");
+    return [
+      {
+        assetKey: block.id,
+        filenameBase: block.id,
+        width: 900,
+        height: dark2.height,
+        dark: dark2.svg,
+        light: light2.svg,
+        alt: "Tech Stack YAML Tree"
+      }
+    ];
+  }
   const dark = renderBoard(block, ctx, "dark");
   const light = renderBoard(block, ctx, "light");
   return [
@@ -2420,11 +2862,90 @@ function renderTechStack(block, ctx) {
   ];
 }
 
+// ../packages/core/src/renderers/typing-banner.ts
+function renderOne8(block, ctx, mode) {
+  const t = getModeTokens(ctx.theme, mode);
+  const fonts = pickFonts(ctx.theme.fontStyle);
+  const anim = ctx.theme.animations;
+  const lines = block.lines.slice(0, 4).map((l) => truncateText(l, 64));
+  const firstLine = lines[0] ?? "Hello world!";
+  const count = Math.max(1, lines.length);
+  const speed = Math.max(2, Math.min(8, block.speedSeconds || 3.2));
+  const totalDur = count * speed;
+  const isLeft = block.align === "left";
+  const textX = isLeft ? 28 : 450;
+  const anchor = isLeft ? "start" : "middle";
+  const prefix = block.prefix ? escapeXml(block.prefix) : "";
+  const idCursor = defsId(block.id, mode, "cur");
+  const idTypeBase = defsId(block.id, mode, "ln");
+  const animRules = [];
+  let textMarkup = "";
+  if (!anim || count === 1) {
+    const cursorSpan = block.showCursor ? `<tspan fill="${t.accentSecondary}"${anim ? ` class="${idCursor}"` : ""}>_</tspan>` : "";
+    if (anim && block.showCursor) {
+      animRules.push(
+        `@keyframes ${idCursor}-kf { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }`,
+        `.${idCursor} { animation: ${idCursor}-kf 1s steps(1, end) infinite; }`
+      );
+    }
+    textMarkup = `<text x="${textX}" y="38" text-anchor="${anchor}" font-family="${fonts.mono}" font-size="22" font-weight="700" fill="${t.accent}">${prefix}${escapeXml(firstLine)}${cursorSpan}</text>`;
+  } else {
+    const segPct = 100 / count;
+    const revealPct = segPct * 0.42;
+    const holdPct = segPct * 0.86;
+    const fadePct = segPct * 0.96;
+    if (block.showCursor) {
+      animRules.push(
+        `@keyframes ${idCursor}-kf { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }`,
+        `.${idCursor} { animation: ${idCursor}-kf 0.9s steps(1, end) infinite; }`
+      );
+    }
+    const nodes = lines.map((line, idx) => {
+      const cls = `${idTypeBase}-${idx}`;
+      const delay = (idx * speed).toFixed(2);
+      const chars = Math.max(8, (block.prefix.length + line.length) * 1);
+      animRules.push(
+        `@keyframes ${cls}-kf { 0% { opacity: 0; clip-path: inset(0 100% 0 0); } 1% { opacity: 1; clip-path: inset(0 100% 0 0); } ${revealPct.toFixed(1)}% { opacity: 1; clip-path: inset(0 0% 0 0); } ${holdPct.toFixed(1)}% { opacity: 1; clip-path: inset(0 0% 0 0); } ${fadePct.toFixed(1)}% { opacity: 0; clip-path: inset(0 0% 0 0); } 100% { opacity: 0; clip-path: inset(0 0% 0 0); } }`,
+        `.${cls} { opacity: ${idx === 0 ? "1" : "0"}; animation: ${cls}-kf ${totalDur.toFixed(1)}s steps(${chars}, end) ${delay}s infinite; }`
+      );
+      const cursorSpan = block.showCursor ? `<tspan fill="${t.accentSecondary}" class="${idCursor}">_</tspan>` : "";
+      return `<text x="${textX}" y="38" text-anchor="${anchor}" font-family="${fonts.mono}" font-size="22" font-weight="700" fill="${t.accent}" class="${cls}">${prefix}${escapeXml(line)}${cursorSpan}</text>`;
+    });
+    textMarkup = nodes.join("\n  ");
+  }
+  const reducedFallback = anim && count > 1 ? `@media (prefers-reduced-motion: reduce) { .${idTypeBase}-0 { opacity: 1 !important; clip-path: none !important; } ${lines.slice(1).map((_, idx) => `.${idTypeBase}-${idx + 1} { display: none !important; }`).join(" ")} }` : "";
+  const style = [...animRules, reducedMotionCss(anim), reducedFallback].filter(Boolean).join("\n");
+  const body = `  <rect x="1" y="1" width="898" height="60" rx="${Math.min(14, ctx.theme.radiusPx)}" fill="${t.surface}" fill-opacity="${mode === "dark" ? "0.65" : "0.85"}" stroke="${t.border}" stroke-width="1"/>
+  ${textMarkup}`;
+  return svgDoc({
+    width: 900,
+    height: 62,
+    title: firstLine,
+    style,
+    body
+  });
+}
+function renderTypingBanner(block, ctx) {
+  return [
+    {
+      assetKey: block.id,
+      filenameBase: block.id,
+      width: 900,
+      height: 62,
+      dark: renderOne8(block, ctx, "dark"),
+      light: renderOne8(block, ctx, "light"),
+      alt: block.lines[0] ?? "Animated tagline"
+    }
+  ];
+}
+
 // ../packages/core/src/renderers/index.ts
 function renderBlockAssets(block, ctx) {
   switch (block.type) {
     case "hero":
       return renderHero(block, ctx);
+    case "typing-banner":
+      return renderTypingBanner(block, ctx);
     case "emblem":
       return renderEmblemBlock(block, ctx);
     case "neofetch":
@@ -2433,6 +2954,8 @@ function renderBlockAssets(block, ctx) {
       return renderCodeCard(block, ctx);
     case "quest-log":
       return renderQuestLog(block, ctx);
+    case "skill-radar":
+      return renderSkillRadar(block, ctx);
     case "featured-projects":
       return renderFeaturedProjects(block, ctx);
     case "now-timeline":
@@ -2459,7 +2982,8 @@ var THEME_PRESET_IDS = [
   "dracula",
   "nord",
   "minimal-ink",
-  "sunset-synth"
+  "sunset-synth",
+  "city-pop"
 ];
 var THEME_PRESETS = {
   "emerald-terminal": {
@@ -2851,6 +3375,55 @@ var THEME_PRESETS = {
         string: "#b45309",
         comment: "#7d5f86",
         punctuation: "#4a2e52"
+      }
+    }
+  },
+  "city-pop": {
+    id: "city-pop",
+    name: "City-Pop Pastel",
+    description: "Retro midnight indigo paired with coral pink, lavender, and mint",
+    dark: {
+      bg: "#13131a",
+      bgAlt: "#1f1d2e",
+      surface: "#191923",
+      surfaceAlt: "#232232",
+      border: "#343446",
+      text: "#f0e6f0",
+      textMuted: "#9f9db5",
+      accent: "#f78ca0",
+      accentSecondary: "#76d8d2",
+      badgeBg: "#2d243b",
+      badgeText: "#f7c5d1",
+      syntax: {
+        keyword: "#c7a4f5",
+        keywordAlt: "#f78ca0",
+        variable: "#76d8d2",
+        property: "#f3d29b",
+        string: "#9de4d1",
+        comment: "#7a7894",
+        punctuation: "#c8c4dc"
+      }
+    },
+    light: {
+      bg: "#fbf9ff",
+      bgAlt: "#f3ecff",
+      surface: "#ffffff",
+      surfaceAlt: "#f5effa",
+      border: "#d9cfe8",
+      text: "#1e1b2e",
+      textMuted: "#5b5573",
+      accent: "#c83b65",
+      accentSecondary: "#0f766e",
+      badgeBg: "#fce7f0",
+      badgeText: "#881337",
+      syntax: {
+        keyword: "#6d28d9",
+        keywordAlt: "#be185d",
+        variable: "#0f766e",
+        property: "#b45309",
+        string: "#047857",
+        comment: "#726b8c",
+        punctuation: "#3b3554"
       }
     }
   }
@@ -7309,9 +7882,21 @@ var baseBlockSchema = external_exports.object({
   id: slugIdSchema,
   enabled: external_exports.boolean()
 });
+var ditherPortraitSchema = external_exports.object({
+  size: external_exports.literal(32),
+  pixels: external_exports.string().length(1024).regex(/^[0-3]+$/, "Pixels must contain 1024 digits in range 0-3"),
+  algorithm: external_exports.enum(["atkinson", "bayer", "posterize"]).default("atkinson")
+});
 var heroBlockSchema = baseBlockSchema.extend({
   type: external_exports.literal("hero"),
-  variant: external_exports.enum(["terminal-dev", "aurora-wave", "cyber-grid", "minimal-swiss", "bento-cover"]),
+  variant: external_exports.enum([
+    "terminal-dev",
+    "aurora-wave",
+    "cyber-grid",
+    "minimal-swiss",
+    "bento-cover",
+    "vim-split"
+  ]),
   greeting: external_exports.string().max(60),
   title: external_exports.string().min(1).max(48),
   subtitle: external_exports.string().max(90),
@@ -7319,7 +7904,38 @@ var heroBlockSchema = baseBlockSchema.extend({
   rolePills: external_exports.array(external_exports.string().max(28)).max(4),
   statusBadge: external_exports.string().max(32),
   location: external_exports.string().max(40),
-  emblemId: external_exports.string().max(60).optional()
+  emblemId: external_exports.string().max(60).optional(),
+  portrait: ditherPortraitSchema.optional(),
+  yamlLines: external_exports.array(
+    external_exports.object({
+      key: external_exports.string().min(1).max(24),
+      value: external_exports.string().max(64)
+    })
+  ).max(10).optional()
+});
+var typingBannerBlockSchema = baseBlockSchema.extend({
+  type: external_exports.literal("typing-banner"),
+  lines: external_exports.array(external_exports.string().min(1).max(80)).min(1).max(4),
+  speedSeconds: external_exports.number().min(2).max(8).default(3.2),
+  prefix: external_exports.string().max(12).default(""),
+  align: external_exports.enum(["center", "left"]).default("center"),
+  showCursor: external_exports.boolean().default(true)
+});
+var radarChartSchema = external_exports.object({
+  title: external_exports.string().min(1).max(40),
+  axes: external_exports.array(
+    external_exports.object({
+      label: external_exports.string().min(1).max(24),
+      value: external_exports.number().min(0).max(100)
+    })
+  ).min(5).max(8)
+});
+var skillRadarBlockSchema = baseBlockSchema.extend({
+  type: external_exports.literal("skill-radar"),
+  mode: external_exports.enum(["single", "dual"]).default("dual"),
+  primary: radarChartSchema,
+  secondary: radarChartSchema.optional(),
+  caption: external_exports.string().max(90).default("")
 });
 var emblemBlockSchema = baseBlockSchema.extend({
   type: external_exports.literal("emblem"),
@@ -7404,14 +8020,22 @@ var nowTimelineBlockSchema = baseBlockSchema.extend({
 });
 var dividerBlockSchema = baseBlockSchema.extend({
   type: external_exports.literal("divider"),
-  variant: external_exports.enum(["pill-icon", "minimal-wave", "terminal-path", "animated-gradient"]),
-  label: external_exports.string().max(40),
+  variant: external_exports.enum([
+    "pill-icon",
+    "minimal-wave",
+    "terminal-path",
+    "animated-gradient",
+    "cli-command"
+  ]),
+  label: external_exports.string().max(48),
   icon: external_exports.enum(DIVIDER_ICON_IDS)
 });
 var techStackBlockSchema = baseBlockSchema.extend({
   type: external_exports.literal("tech-stack"),
-  style: external_exports.enum(["glow-card", "minimal-pill", "compact-tile"]),
+  style: external_exports.enum(["glow-card", "minimal-pill", "compact-tile", "yaml-tree"]),
   layout: external_exports.enum(["board", "individual"]),
+  commandTitle: external_exports.string().max(48).optional(),
+  statusFooter: external_exports.string().max(72).optional(),
   groups: external_exports.array(
     external_exports.object({
       title: external_exports.string().min(1).max(44),
@@ -7443,10 +8067,12 @@ var socialDockBlockSchema = baseBlockSchema.extend({
 });
 var profileBlockSchema = external_exports.discriminatedUnion("type", [
   heroBlockSchema,
+  typingBannerBlockSchema,
   emblemBlockSchema,
   neofetchBlockSchema,
   codeCardBlockSchema,
   questLogBlockSchema,
+  skillRadarBlockSchema,
   featuredProjectsBlockSchema,
   nowTimelineBlockSchema,
   dividerBlockSchema,
@@ -8120,6 +8746,182 @@ var STARTER_TEMPLATES = [
           style: "pill",
           links: DEFAULT_SOCIALS.slice(0, 4),
           footerNote: "Thank you for visiting."
+        }
+      ]
+    }
+  },
+  {
+    id: "devops-cloud",
+    name: "DevOps & Cloud Engineer",
+    tagline: "City-Pop Vim Split hero, typing tagline, YAML tech tree & dual skill radars",
+    config: {
+      schemaVersion: 1,
+      meta: {
+        username: "ImSyrp",
+        displayName: "Dylan",
+        assetsDir: "assets",
+        readmePath: "README.md"
+      },
+      theme: {
+        preset: "city-pop",
+        radius: "rounded",
+        animations: true,
+        fontStyle: "mono"
+      },
+      customEmblems: {},
+      blocks: [
+        {
+          id: "hero-main",
+          type: "hero",
+          enabled: true,
+          variant: "vim-split",
+          greeting: "profile.yml \u2014 infrastructure, containers & coffee",
+          title: "Dylan \u2014 DevOps",
+          subtitle: "Cloud Native, IaC & Observability",
+          taglines: ["Infrastructure as Code \xB7 CI/CD \xB7 Kubernetes"],
+          rolePills: ["DevOps", "Cloud", "IaC", "SRE"],
+          statusBadge: "online",
+          location: "UTC-6",
+          portrait: {
+            size: 32,
+            algorithm: "bayer",
+            pixels: Array.from(
+              { length: 32 },
+              (_, y) => Array.from({ length: 32 }, (_2, x) => {
+                const dx = x - 15.5;
+                const dy = y - 13;
+                const dist = Math.hypot(dx, dy);
+                const bayer = ((x & 1) * 2 + (y & 1) * 3) % 4;
+                if (y < 21 && dist < 8.5) {
+                  return y % 3 === 1 && y > 10 ? "2" : "3";
+                }
+                if (y < 20) {
+                  if ((x * 7 + y * 13) % 41 === 0) return "2";
+                  return y + bayer > 19 ? "1" : "0";
+                }
+                if (y === 20) return "2";
+                const wave = Math.sin(x * 0.55 + y * 0.9);
+                if (y >= 21 && y <= 24) {
+                  if (Math.abs(dx) < 8 - (y - 21) && (x + y) % 2 === 0) return "3";
+                  return wave > 0.35 ? "2" : "1";
+                }
+                const colTower = x >= 1 && x <= 4 && y >= 17 || x >= 6 && x <= 9 && y >= 19 || x >= 22 && x <= 25 && y >= 18 || x >= 27 && x <= 30 && y >= 15;
+                if (colTower && y >= 25) return "0";
+                return (y + (x & 1)) % 3 === 0 ? "2" : "1";
+              }).join("")
+            ).join("")
+          },
+          yamlLines: [
+            { key: "name", value: "Dylan (ImSyrp)" },
+            { key: "role", value: "DevOps & Systems Engineer" },
+            { key: "focus", value: "IaC \xB7 Containers \xB7 Observability" },
+            { key: "cloud", value: "AWS \xB7 Azure \xB7 Cloudflare" },
+            { key: "iac", value: "Terraform \xB7 Ansible \xB7 GitHub Actions" },
+            { key: "runtime", value: "Kubernetes \xB7 Docker \xB7 Linux" },
+            { key: "vibes", value: "Coffee \xB7 Retro \xB7 Synthwave \xB7 OSS" }
+          ]
+        },
+        {
+          id: "typing-main",
+          type: "typing-banner",
+          enabled: true,
+          lines: [
+            "Infrastructure as Code | CI/CD | Cloud Native",
+            "Containers \u2022 Kubernetes \u2022 Observability",
+            "Building reliable, zero-bloat systems"
+          ],
+          speedSeconds: 3.4,
+          prefix: "",
+          align: "center",
+          showCursor: true
+        },
+        {
+          id: "div-stack",
+          type: "divider",
+          enabled: true,
+          variant: "cli-command",
+          label: "cat tech-stack.yaml",
+          icon: "terminal"
+        },
+        {
+          id: "stack-main",
+          type: "tech-stack",
+          enabled: true,
+          style: "yaml-tree",
+          layout: "board",
+          commandTitle: "imsyrp:~$ cat tech-stack.yaml",
+          statusFooter: "status: ready  \xB7  environment: production",
+          groups: [
+            {
+              title: "cloud_infrastructure",
+              icons: ["aws", "azure", "cloudflare", "terraform", "ansible"]
+            },
+            {
+              title: "containers_ci_cd",
+              icons: ["kubernetes", "docker", "githubactions", "gitlab", "bitbucket", "bash"]
+            },
+            {
+              title: "monitoring_observability",
+              icons: ["prometheus", "grafana", "datadog", "sentry", "sonarqube", "trivy"]
+            },
+            {
+              title: "languages_databases",
+              icons: ["go", "python", "fastapi", "typescript", "postgresql", "dynamodb", "redis"]
+            }
+          ]
+        },
+        {
+          id: "div-radar",
+          type: "divider",
+          enabled: true,
+          variant: "cli-command",
+          label: "kubectl get signals --all-namespaces",
+          icon: "chart"
+        },
+        {
+          id: "radar-main",
+          type: "skill-radar",
+          enabled: true,
+          mode: "dual",
+          primary: {
+            title: "DevOps Skill Radar",
+            axes: [
+              { label: "CI/CD", value: 92 },
+              { label: "Cloud", value: 86 },
+              { label: "Kubernetes", value: 88 },
+              { label: "IaC", value: 84 },
+              { label: "Observability", value: 80 },
+              { label: "SRE", value: 85 }
+            ]
+          },
+          secondary: {
+            title: "Language Stack Radar",
+            axes: [
+              { label: "Go", value: 84 },
+              { label: "Python", value: 88 },
+              { label: "TypeScript", value: 90 },
+              { label: "Bash", value: 91 },
+              { label: "SQL", value: 82 },
+              { label: "YAML / HCL", value: 94 }
+            ]
+          },
+          caption: "signals: devops_skill_radar \xB7 language_stack_radar \xB7 status: healthy"
+        },
+        {
+          id: "div-socials",
+          type: "divider",
+          enabled: true,
+          variant: "cli-command",
+          label: "connect --socials",
+          icon: "rocket"
+        },
+        {
+          id: "social-main",
+          type: "social-dock",
+          enabled: true,
+          style: "pill",
+          links: DEFAULT_SOCIALS,
+          footerNote: "Ship calmly, automate everything, monitor what matters."
         }
       ]
     }

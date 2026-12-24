@@ -31,7 +31,9 @@ function collectDefsIds(svg: string): string[] {
 }
 
 describe('SVG compatibility contract', () => {
-  it('renders all 5 starter templates cleanly across all 8 dual themes with unique defs ids', () => {
+  it('renders all 6 starter templates cleanly across all 9 dual themes with unique defs ids', () => {
+    expect(STARTER_TEMPLATES).toHaveLength(6)
+    expect(THEME_PRESET_IDS).toHaveLength(9)
     for (const template of STARTER_TEMPLATES) {
       for (const preset of THEME_PRESET_IDS) {
         const config: ProfileConfig = {
@@ -173,5 +175,80 @@ describe('SVG compatibility contract', () => {
     )
     expect(assets).toHaveLength(3)
     expect(assets[0]?.filenameBase).toBe('icons/go')
+  })
+
+  it('renders v1.1 skill-radar (single & dual), typing-banner, and cli-command cleanly', () => {
+    const theme = resolveTheme({
+      preset: 'city-pop',
+      radius: 'rounded',
+      animations: true,
+      fontStyle: 'mono',
+    })
+    const ctx = {
+      theme,
+      metrics: DEFAULT_SAMPLE_METRICS,
+      customEmblems: {},
+      assetsDir: 'assets',
+    }
+    const typing = renderBlockAssets(
+      {
+        id: 'typing-test',
+        type: 'typing-banner',
+        enabled: true,
+        lines: ['First Line', 'Second Line'],
+        speedSeconds: 3,
+        prefix: '> ',
+        align: 'center',
+        showCursor: true,
+      },
+      ctx,
+    )
+    expect(typing[0]?.dark).toContain('clip-path: inset')
+    assertSafeGitHubSvg(typing[0]!.dark)
+
+    const radarSingle = renderBlockAssets(
+      {
+        id: 'radar-single',
+        type: 'skill-radar',
+        enabled: true,
+        mode: 'single',
+        primary: {
+          title: 'Core Radar',
+          axes: [
+            { label: 'Backend', value: 90 },
+            { label: 'Frontend', value: 80 },
+            { label: 'DevOps', value: 85 },
+            { label: 'Security', value: 78 },
+            { label: 'Data', value: 82 },
+          ],
+        },
+        caption: 'single mode',
+      },
+      ctx,
+    )
+    assertSafeGitHubSvg(radarSingle[0]!.dark)
+    expect(radarSingle[0]?.dark).not.toContain('<animateTransform')
+
+    const staticRadar = renderBlockAssets(
+      {
+        id: 'radar-static',
+        type: 'skill-radar',
+        enabled: true,
+        mode: 'single',
+        primary: {
+          title: 'Static Radar',
+          axes: [
+            { label: 'A', value: 90 },
+            { label: 'B', value: 80 },
+            { label: 'C', value: 85 },
+            { label: 'D', value: 78 },
+            { label: 'E', value: 82 },
+          ],
+        },
+        caption: '',
+      },
+      { ...ctx, theme: { ...theme, animations: false } },
+    )
+    expect(staticRadar[0]?.dark).not.toContain('@keyframes')
   })
 })

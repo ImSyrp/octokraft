@@ -8,10 +8,12 @@ import { renderHero } from './hero.js'
 import { renderNeofetch } from './neofetch.js'
 import { renderNowTimeline } from './now-timeline.js'
 import { renderQuestLog } from './quest-log.js'
+import { renderSkillRadar } from './skill-radar.js'
 import { renderSocialDock } from './social-dock.js'
 import { renderStreakSnake } from './streak-snake.js'
 import { renderTechStack } from './tech-stack.js'
 import type { RenderContext, RenderedAsset } from './types.js'
+import { renderTypingBanner } from './typing-banner.js'
 
 export type { RenderContext, RenderedAsset }
 
@@ -19,6 +21,8 @@ export function renderBlockAssets(block: ProfileBlock, ctx: RenderContext): Rend
   switch (block.type) {
     case 'hero':
       return renderHero(block, ctx)
+    case 'typing-banner':
+      return renderTypingBanner(block, ctx)
     case 'emblem':
       return renderEmblemBlock(block, ctx)
     case 'neofetch':
@@ -27,6 +31,8 @@ export function renderBlockAssets(block: ProfileBlock, ctx: RenderContext): Rend
       return renderCodeCard(block, ctx)
     case 'quest-log':
       return renderQuestLog(block, ctx)
+    case 'skill-radar':
+      return renderSkillRadar(block, ctx)
     case 'featured-projects':
       return renderFeaturedProjects(block, ctx)
     case 'now-timeline':

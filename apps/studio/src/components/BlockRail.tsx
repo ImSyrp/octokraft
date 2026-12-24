@@ -19,10 +19,12 @@ import { useStudioStore } from '../store/studioStore.js'
 
 const BLOCK_TYPE_LABELS: Record<ProfileBlock['type'], string> = {
   hero: 'Hero Banner',
+  'typing-banner': 'Typing Tagline',
   emblem: 'Emblem Card',
   neofetch: 'Neofetch Terminal',
   'code-card': 'Code Card',
   'quest-log': 'Quest Log',
+  'skill-radar': 'Skill Radar',
   'featured-projects': 'Featured Projects',
   'now-timeline': 'Now / Timeline',
   divider: 'Section Divider',
@@ -240,7 +242,7 @@ export function BlockRail({ onBlockSelected }: BlockRailProps) {
           <div className="space-y-5">
             <div>
               <div className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                Dual-Mode Themes (8)
+                Dual-Mode Themes (9)
               </div>
               <div className="grid grid-cols-1 gap-1.5">
                 {THEME_PRESET_IDS.map((id) => {

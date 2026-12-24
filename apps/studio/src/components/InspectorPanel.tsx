@@ -1,11 +1,14 @@
 import {
   BUILTIN_EMBLEM_IDS,
   DIVIDER_ICON_IDS,
+  type DitherPortrait,
   type ProfileBlock,
+  type RadarChartConfig,
   SOCIAL_PLATFORM_IDS,
 } from '@gps/core'
-import { Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { Plus, Trash2, Upload } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { type DitherAlgorithm, fileToDitheredPortrait, PRESET_PORTRAITS } from '../lib/dither.js'
 import { useStudioStore } from '../store/studioStore.js'
 import { PixelArtEditor } from './PixelArtEditor.js'
 import { TechIconPicker } from './TechIconPicker.js'
@@ -86,6 +89,220 @@ function EmblemField({
   )
 }
 
+function PortraitDitherField({
+  portrait,
+  onChange,
+}: {
+  portrait: DitherPortrait | undefined
+  onChange: (next: DitherPortrait | undefined) => void
+}) {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [algo, setAlgo] = useState<DitherAlgorithm>(portrait?.algorithm ?? 'atkinson')
+  const [contrast, setContrast] = useState(1.2)
+  const [lastFile, setLastFile] = useState<File | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const processFile = async (file: File, nextAlgo: DitherAlgorithm, nextContrast: number) => {
+    setError(null)
+    try {
+      const converted = await fileToDitheredPortrait(file, nextAlgo, nextContrast)
+      onChange(converted)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to process image.')
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-900/60 p-2.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-semibold text-zinc-200">Dither Portrait (Local)</span>
+        {portrait && (
+          <button
+            type="button"
+            onClick={() => {
+              setLastFile(null)
+              onChange(undefined)
+            }}
+            className="text-[10px] text-zinc-400 hover:text-red-300"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (!file) return
+          setLastFile(file)
+          void processFile(file, algo, contrast)
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => fileRef.current?.click()}
+        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-700 bg-zinc-950/70 py-1.5 text-[11px] font-medium text-emerald-400 hover:border-emerald-500/50 hover:bg-emerald-500/10"
+      >
+        <Upload className="h-3.5 w-3.5" />
+        Upload Photo (Never leaves browser)
+      </button>
+
+      <div className="grid grid-cols-2 gap-1">
+        {PRESET_PORTRAITS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            onClick={() => {
+              setLastFile(null)
+              setAlgo(preset.portrait.algorithm)
+              onChange(preset.portrait)
+            }}
+            className="rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-[10.5px] text-zinc-300 hover:border-zinc-600"
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-3 gap-1 rounded-lg bg-zinc-950 p-1">
+        {(['atkinson', 'bayer', 'posterize'] as const).map((a) => (
+          <button
+            key={a}
+            type="button"
+            onClick={() => {
+              setAlgo(a)
+              if (lastFile) void processFile(lastFile, a, contrast)
+              else if (portrait) onChange({ ...portrait, algorithm: a })
+            }}
+            className={`rounded py-1 text-[10px] font-medium capitalize ${
+              algo === a ? 'bg-zinc-800 text-emerald-300' : 'text-zinc-400'
+            }`}
+          >
+            {a}
+          </button>
+        ))}
+      </div>
+
+      <label className="block">
+        <div className="mb-1 flex justify-between text-[10px] text-zinc-400">
+          <span>Contrast</span>
+          <span className="font-mono tabular-nums">{contrast.toFixed(2)}×</span>
+        </div>
+        <input
+          type="range"
+          min={0.7}
+          max={2.0}
+          step={0.05}
+          value={contrast}
+          onChange={(e) => {
+            const next = Number(e.target.value)
+            setContrast(next)
+            if (lastFile) void processFile(lastFile, algo, next)
+          }}
+          className="w-full accent-emerald-500"
+        />
+      </label>
+
+      {error && <div className="text-[10.5px] text-red-300">{error}</div>}
+    </div>
+  )
+}
+
+function RadarChartEditor({
+  label,
+  chart,
+  onChange,
+}: {
+  label: string
+  chart: RadarChartConfig
+  onChange: (next: RadarChartConfig) => void
+}) {
+  return (
+    <div className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-900/50 p-2.5">
+      <div className="flex items-center justify-between">
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+          {label}
+        </span>
+        {chart.axes.length < 8 && (
+          <button
+            type="button"
+            onClick={() =>
+              onChange({ ...chart, axes: [...chart.axes, { label: 'New Skill', value: 75 }] })
+            }
+            className="flex items-center gap-0.5 text-[10px] text-emerald-400"
+          >
+            <Plus className="h-3 w-3" /> Axis
+          </button>
+        )}
+      </div>
+      <input
+        value={chart.title}
+        onChange={(e) => onChange({ ...chart, title: e.target.value })}
+        className={inputCls}
+        placeholder="Radar title"
+      />
+      <div className="space-y-1.5">
+        {chart.axes.map((axis, idx) => (
+          <div
+            key={idx}
+            className="space-y-1 rounded border border-zinc-800/80 bg-zinc-950/70 p-1.5"
+          >
+            <div className="flex items-center gap-1.5">
+              <input
+                value={axis.label}
+                onChange={(e) =>
+                  onChange({
+                    ...chart,
+                    axes: chart.axes.map((a, i) =>
+                      i === idx ? { ...a, label: e.target.value } : a,
+                    ),
+                  })
+                }
+                className={`${inputCls} h-7`}
+              />
+              <span className="w-9 shrink-0 text-right font-mono text-[11px] tabular-nums text-emerald-400">
+                {axis.value}%
+              </span>
+              {chart.axes.length > 5 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange({ ...chart, axes: chart.axes.filter((_, i) => i !== idx) })
+                  }
+                  aria-label="Remove axis"
+                  className="rounded p-1 text-zinc-500 hover:text-red-300"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={axis.value}
+              onChange={(e) =>
+                onChange({
+                  ...chart,
+                  axes: chart.axes.map((a, i) =>
+                    i === idx ? { ...a, value: Number(e.target.value) } : a,
+                  ),
+                })
+              }
+              className="w-full accent-emerald-500"
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function InspectorPanel() {
   const config = useStudioStore((s) => s.config)
   const selectedBlockId = useStudioStore((s) => s.selectedBlockId)
@@ -122,6 +339,7 @@ export function InspectorPanel() {
                     ['cyber-grid', 'Cyber Grid'],
                     ['minimal-swiss', 'Minimal Swiss'],
                     ['bento-cover', 'Bento Cover'],
+                    ['vim-split', 'Vim Split'],
                   ] as const
                 ).map(([v, label]) => (
                   <button
@@ -199,12 +417,245 @@ export function InspectorPanel() {
                 />
               </Field>
             </div>
-            {(b.variant === 'terminal-dev' || b.variant === 'bento-cover') && (
+            {(b.variant === 'terminal-dev' ||
+              b.variant === 'bento-cover' ||
+              b.variant === 'vim-split') && (
               <EmblemField
                 value={b.emblemId}
                 onChange={(emblemId) => setBlock({ ...b, emblemId })}
               />
             )}
+            {b.variant === 'vim-split' && (
+              <>
+                <PortraitDitherField
+                  portrait={b.portrait}
+                  onChange={(portrait) => setBlock({ ...b, portrait })}
+                />
+                <div className="space-y-2 border-t border-zinc-800 pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-medium text-zinc-400">YAML Buffer Lines</span>
+                    {(b.yamlLines?.length ?? 0) < 10 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBlock({
+                            ...b,
+                            yamlLines: [
+                              ...(b.yamlLines ?? [
+                                { key: 'name', value: b.title },
+                                { key: 'role', value: b.subtitle },
+                              ]),
+                              { key: 'key', value: 'value' },
+                            ],
+                          })
+                        }
+                        className="flex items-center gap-1 text-[10.5px] text-emerald-400"
+                      >
+                        <Plus className="h-3 w-3" /> Line
+                      </button>
+                    )}
+                  </div>
+                  {(b.yamlLines ?? []).map((row, idx) => (
+                    <div key={idx} className="flex gap-1.5">
+                      <input
+                        value={row.key}
+                        onChange={(e) =>
+                          setBlock({
+                            ...b,
+                            yamlLines: (b.yamlLines ?? []).map((r, i) =>
+                              i === idx ? { ...r, key: e.target.value } : r,
+                            ),
+                          })
+                        }
+                        className={`${inputCls} w-24 shrink-0 font-mono`}
+                      />
+                      <input
+                        value={row.value}
+                        onChange={(e) =>
+                          setBlock({
+                            ...b,
+                            yamlLines: (b.yamlLines ?? []).map((r, i) =>
+                              i === idx ? { ...r, value: e.target.value } : r,
+                            ),
+                          })
+                        }
+                        className={inputCls}
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBlock({
+                            ...b,
+                            yamlLines: (b.yamlLines ?? []).filter((_, i) => i !== idx),
+                          })
+                        }
+                        aria-label="Remove YAML line"
+                        className="rounded px-1.5 text-zinc-500 hover:text-red-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )
+
+      case 'typing-banner':
+        return (
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Prefix">
+                <input
+                  value={b.prefix}
+                  onChange={(e) => setBlock({ ...b, prefix: e.target.value })}
+                  placeholder="$ "
+                  className={`${inputCls} font-mono`}
+                />
+              </Field>
+              <Field label="Align">
+                <div className="grid grid-cols-2 gap-1 rounded-lg bg-zinc-900 p-1">
+                  {(['center', 'left'] as const).map((align) => (
+                    <button
+                      key={align}
+                      type="button"
+                      onClick={() => setBlock({ ...b, align })}
+                      className={`rounded py-1 text-[11px] font-medium capitalize ${
+                        b.align === align ? 'bg-zinc-700 text-zinc-100' : 'text-zinc-400'
+                      }`}
+                    >
+                      {align}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+            </div>
+            <label className="block">
+              <div className="mb-1 flex justify-between text-[11px] text-zinc-400">
+                <span>Seconds per Line</span>
+                <span className="font-mono tabular-nums text-emerald-400">
+                  {b.speedSeconds.toFixed(1)}s
+                </span>
+              </div>
+              <input
+                type="range"
+                min={2}
+                max={8}
+                step={0.2}
+                value={b.speedSeconds}
+                onChange={(e) => setBlock({ ...b, speedSeconds: Number(e.target.value) })}
+                className="w-full accent-emerald-500"
+              />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2">
+              <span className="text-xs text-zinc-200">Blinking Cursor</span>
+              <input
+                type="checkbox"
+                checked={b.showCursor}
+                onChange={(e) => setBlock({ ...b, showCursor: e.target.checked })}
+                className="h-4 w-4 accent-emerald-500"
+              />
+            </label>
+            <div className="space-y-2 border-t border-zinc-800 pt-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-medium text-zinc-400">Rotating Lines</span>
+                {b.lines.length < 4 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBlock({ ...b, lines: [...b.lines, 'Shipping clean open-source tools'] })
+                    }
+                    className="flex items-center gap-1 text-[10.5px] text-emerald-400"
+                  >
+                    <Plus className="h-3 w-3" /> Line
+                  </button>
+                )}
+              </div>
+              {b.lines.map((line, idx) => (
+                <div key={idx} className="flex gap-1.5">
+                  <input
+                    value={line}
+                    onChange={(e) =>
+                      setBlock({
+                        ...b,
+                        lines: b.lines.map((l, i) => (i === idx ? e.target.value : l)),
+                      })
+                    }
+                    className={`${inputCls} font-mono`}
+                  />
+                  {b.lines.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setBlock({ ...b, lines: b.lines.filter((_, i) => i !== idx) })}
+                      aria-label="Remove line"
+                      className="rounded px-1.5 text-zinc-500 hover:text-red-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+
+      case 'skill-radar':
+        return (
+          <div className="space-y-3">
+            <Field label="Layout Mode">
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-zinc-900 p-1">
+                {(['single', 'dual'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() =>
+                      setBlock({
+                        ...b,
+                        mode: m,
+                        secondary:
+                          m === 'dual' && !b.secondary
+                            ? {
+                                title: 'Language Stack',
+                                axes: [
+                                  { label: 'Go', value: 82 },
+                                  { label: 'Python', value: 86 },
+                                  { label: 'TypeScript', value: 90 },
+                                  { label: 'Bash', value: 84 },
+                                  { label: 'SQL', value: 78 },
+                                ],
+                              }
+                            : b.secondary,
+                      })
+                    }
+                    className={`rounded py-1 text-xs font-medium capitalize ${
+                      b.mode === m ? 'bg-zinc-700 text-zinc-100' : 'text-zinc-400'
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            </Field>
+            <RadarChartEditor
+              label="Primary Radar"
+              chart={b.primary}
+              onChange={(primary) => setBlock({ ...b, primary })}
+            />
+            {b.mode === 'dual' && b.secondary && (
+              <RadarChartEditor
+                label="Secondary Radar"
+                chart={b.secondary}
+                onChange={(secondary) => setBlock({ ...b, secondary })}
+              />
+            )}
+            <Field label="Bottom Caption">
+              <input
+                value={b.caption}
+                onChange={(e) => setBlock({ ...b, caption: e.target.value })}
+                className={`${inputCls} font-mono`}
+              />
+            </Field>
           </div>
         )
 
@@ -807,6 +1258,7 @@ export function InspectorPanel() {
                     ['minimal-wave', 'Minimal Wave'],
                     ['terminal-path', 'Terminal Path'],
                     ['animated-gradient', 'Gradient Bar'],
+                    ['cli-command', 'CLI Command'],
                   ] as const
                 ).map(([v, label]) => (
                   <button
@@ -855,12 +1307,13 @@ export function InspectorPanel() {
         return (
           <div className="space-y-3">
             <Field label="Card Style">
-              <div className="grid grid-cols-3 gap-1 rounded-lg bg-zinc-900 p-1">
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-zinc-900 p-1">
                 {(
                   [
-                    ['glow-card', 'Glow'],
-                    ['minimal-pill', 'Pill'],
-                    ['compact-tile', 'Tile'],
+                    ['glow-card', 'Glow Card'],
+                    ['minimal-pill', 'Minimal Pill'],
+                    ['compact-tile', 'Compact Tile'],
+                    ['yaml-tree', 'YAML Tree'],
                   ] as const
                 ).map(([st, lbl]) => (
                   <button
@@ -876,6 +1329,26 @@ export function InspectorPanel() {
                 ))}
               </div>
             </Field>
+            {b.style === 'yaml-tree' && (
+              <div className="space-y-2">
+                <Field label="Terminal Command Title">
+                  <input
+                    value={b.commandTitle ?? ''}
+                    placeholder="user:~$ cat tech-stack.yaml"
+                    onChange={(e) => setBlock({ ...b, commandTitle: e.target.value })}
+                    className={`${inputCls} font-mono`}
+                  />
+                </Field>
+                <Field label="Status Footer">
+                  <input
+                    value={b.statusFooter ?? ''}
+                    placeholder="status: ready · environment: production"
+                    onChange={(e) => setBlock({ ...b, statusFooter: e.target.value })}
+                    className={`${inputCls} font-mono`}
+                  />
+                </Field>
+              </div>
+            )}
             <Field label="Export Mode">
               <div className="grid grid-cols-2 gap-1 rounded-lg bg-zinc-900 p-1">
                 {(['board', 'individual'] as const).map((layout) => (
