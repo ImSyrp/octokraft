@@ -93,6 +93,7 @@ export const heroBlockSchema = baseBlockSchema.extend({
     'minimal-swiss',
     'bento-cover',
     'vim-split',
+    'spotlight-glass',
   ]),
   greeting: z.string().max(60),
   title: z.string().min(1).max(48),
@@ -103,6 +104,14 @@ export const heroBlockSchema = baseBlockSchema.extend({
   location: z.string().max(40),
   emblemId: z.string().max(60).optional(),
   portrait: ditherPortraitSchema.optional(),
+  pattern: z.enum(['auto', 'dots', 'grid', 'diagonal', 'none']).optional(),
+  visualMode: z.enum(['auto', 'emblem', 'portrait', 'code-card', 'none']).optional(),
+  visualPosition: z.enum(['right', 'left']).optional(),
+  accentOverride: hexColorSchema.optional(),
+  secondaryOverride: hexColorSchema.optional(),
+  showGlow: z.boolean().optional(),
+  showBorder: z.boolean().optional(),
+  windowTitle: z.string().max(48).optional(),
   yamlLines: z
     .array(
       z.object({

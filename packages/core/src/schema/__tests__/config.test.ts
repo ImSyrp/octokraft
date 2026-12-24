@@ -205,4 +205,40 @@ describe('profileConfigSchema', () => {
     })
     expect(parsed.blocks).toHaveLength(5)
   })
+
+  it('validates creative hero customization fields and spotlight-glass variant', () => {
+    const parsed = parseProfileConfig({
+      ...VALID_CONFIG,
+      blocks: [
+        {
+          ...VALID_CONFIG.blocks[0],
+          variant: 'spotlight-glass',
+          pattern: 'grid',
+          visualMode: 'portrait',
+          visualPosition: 'left',
+          accentOverride: '#f97316',
+          secondaryOverride: '#38bdf8',
+          showGlow: true,
+          showBorder: false,
+          windowTitle: 'custom.yml',
+          portrait: { size: 32, pixels: '1'.repeat(1024), algorithm: 'bayer' },
+        },
+      ],
+    })
+    expect(parsed.blocks).toHaveLength(1)
+
+    expect(() =>
+      parseProfileConfig({
+        ...VALID_CONFIG,
+        blocks: [{ ...VALID_CONFIG.blocks[0], accentOverride: 'orange' }],
+      }),
+    ).toThrow()
+
+    expect(() =>
+      parseProfileConfig({
+        ...VALID_CONFIG,
+        blocks: [{ ...VALID_CONFIG.blocks[0], secondaryOverride: '#123' }],
+      }),
+    ).toThrow()
+  })
 })

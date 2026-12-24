@@ -251,4 +251,113 @@ describe('SVG compatibility contract', () => {
     )
     expect(staticRadar[0]?.dark).not.toContain('@keyframes')
   })
+
+  it('renders all 7 hero variants with custom pattern, portrait, left position, overrides, and multi-taglines', () => {
+    const theme = resolveTheme({
+      preset: 'emerald-terminal',
+      radius: 'rounded',
+      animations: true,
+      fontStyle: 'mono',
+    })
+    const ctx = {
+      theme,
+      metrics: DEFAULT_SAMPLE_METRICS,
+      customEmblems: {},
+      assetsDir: 'assets',
+    }
+    const variants = [
+      'terminal-dev',
+      'aurora-wave',
+      'cyber-grid',
+      'minimal-swiss',
+      'bento-cover',
+      'vim-split',
+      'spotlight-glass',
+    ] as const
+
+    for (const variant of variants) {
+      const assets = renderBlockAssets(
+        {
+          id: `hero-${variant}`,
+          type: 'hero',
+          enabled: true,
+          variant,
+          greeting: 'Hello',
+          title: 'Octokraft Hero',
+          subtitle: 'Custom Banner',
+          taglines: ['Line A', 'Line B'],
+          rolePills: ['Systems', 'Design'],
+          statusBadge: 'Shipping',
+          location: 'Remote',
+          emblemId: 'rocket',
+          portrait: { size: 32, pixels: '2'.repeat(1024), algorithm: 'atkinson' },
+          pattern: 'grid',
+          visualMode: 'portrait',
+          visualPosition: 'left',
+          accentOverride: '#f97316',
+          secondaryOverride: '#38bdf8',
+          showBorder: false,
+          showGlow: true,
+          windowTitle: 'custom.yml',
+        },
+        ctx,
+      )
+      const asset = assets[0]
+      expect(asset).toBeDefined()
+      assertSafeGitHubSvg(asset!.dark)
+      assertSafeGitHubSvg(asset!.light)
+      expect(asset!.dark).toContain('#f97316')
+      expect(asset!.light).not.toContain('#f97316')
+      const darkIds = collectDefsIds(asset!.dark)
+      expect(new Set(darkIds).size).toBe(darkIds.length)
+      const lightIds = collectDefsIds(asset!.light)
+      expect(new Set(lightIds).size).toBe(lightIds.length)
+    }
+
+    for (const visualMode of ['emblem', 'code-card', 'none'] as const) {
+      for (const variant of ['spotlight-glass', 'terminal-dev'] as const) {
+        const assets = renderBlockAssets(
+          {
+            id: `hero-${variant}-${visualMode}`,
+            type: 'hero',
+            enabled: true,
+            variant,
+            greeting: 'Hi',
+            title: 'Builder',
+            subtitle: 'Creative UI',
+            taglines: ['One', 'Two'],
+            rolePills: ['FE'],
+            statusBadge: 'Live',
+            location: 'Earth',
+            emblemId: 'rocket',
+            visualMode,
+            windowTitle: 'profile.ts',
+          },
+          ctx,
+        )
+        assertSafeGitHubSvg(assets[0]!.dark)
+        assertSafeGitHubSvg(assets[0]!.light)
+      }
+    }
+
+    const staticMulti = renderBlockAssets(
+      {
+        id: 'hero-static-multi',
+        type: 'hero',
+        enabled: true,
+        variant: 'spotlight-glass',
+        greeting: 'Hi',
+        title: 'Static',
+        subtitle: 'No anim',
+        taglines: ['First', 'Second', 'Third'],
+        rolePills: ['Core'],
+        statusBadge: 'Ready',
+        location: 'Local',
+        emblemId: 'globe',
+      },
+      { ...ctx, theme: { ...theme, animations: false } },
+    )
+    assertSafeGitHubSvg(staticMulti[0]!.dark)
+    expect(staticMulti[0]?.dark).not.toContain('@keyframes')
+  })
 })

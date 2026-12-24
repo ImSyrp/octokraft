@@ -23,7 +23,7 @@ export function relativeLuminance(hex: string): number {
   return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
 }
 
-function darkenForLightSurface(hex: string, maxLuminance = 0.3): string {
+export function darkenForLightSurface(hex: string, maxLuminance = 0.3): string {
   if (relativeLuminance(hex) <= maxLuminance) return hex
   let [r, g, b] = parseHexRgb(hex)
   for (let i = 0; i < 16; i++) {

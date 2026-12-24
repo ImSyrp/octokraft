@@ -127,4 +127,9 @@ export {
   type ThemePresetDefinition,
   type ThemePresetId,
 } from './themes/presets.js'
-export { type ResolvedTheme, relativeLuminance, resolveTheme } from './themes/resolve.js'
+export {
+  darkenForLightSurface,
+  type ResolvedTheme,
+  relativeLuminance,
+  resolveTheme,
+} from './themes/resolve.js'
