@@ -198,12 +198,12 @@ function renderYamlTree(
         })
         .join('\n    ')
 
-      const namesLine = truncateText(resolved.map((i) => i.name).join(' · '), 58)
+      const namesLine = truncateText(resolved.map((i) => i.name).join(' · '), 68)
       return `<g transform="translate(${x}, ${y})">
     <rect x="0" y="0" width="${cellW}" height="${cellH}" rx="10" fill="${t.surfaceAlt}" stroke="${t.border}" stroke-width="1"/>
     <text x="16" y="26" font-family="${fonts.mono}" font-size="12" font-weight="700"><tspan fill="${t.accent}">${branch}</tspan> <tspan fill="${t.syntax.property}">${escapeXml(keySlug || 'stack')}:</tspan></text>
     ${iconsSvg}
-    <text x="16" y="104" font-family="${fonts.mono}" font-size="10.5" fill="${t.textMuted}">${escapeXml(namesLine)}</text>
+    <text x="16" y="104" font-family="${fonts.mono}" font-size="9.2" fill="${t.textMuted}">${escapeXml(namesLine)}</text>
   </g>`
     })
     .join('\n  ')

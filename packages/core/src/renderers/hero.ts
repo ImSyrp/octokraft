@@ -469,7 +469,7 @@ function renderVimSplit(block: HeroBlock, ctx: RenderContext, mode: ThemeMode): 
   <rect x="382" y="${curY - 11}" width="8" height="14" rx="1" fill="${t.accent}"${anim ? ` class="${idBlink}"` : ''}/>
 
   <line x1="312" y1="308" x2="878" y2="308" stroke="${t.border}" stroke-width="1"/>
-  <rect x="313" y="309" width="564" height="32" rx="0" fill="${t.surfaceAlt}"/>
+  <path d="M313 309 H877 V334 A7 7 0 0 1 870 341 H320 A7 7 0 0 1 313 334 Z" fill="${t.surfaceAlt}"/>
   <rect x="324" y="315" width="66" height="20" rx="4" fill="${t.accent}"/>
   <text x="357" y="329" text-anchor="middle" font-family="${fonts.mono}" font-size="10.5" font-weight="800" fill="${t.bg}">NORMAL</text>
   <text x="404" y="329" font-family="${fonts.mono}" font-size="11.5" font-weight="600" fill="${t.text}">profile.yml</text>
